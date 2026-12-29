@@ -59,8 +59,6 @@ def main() -> int:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
         return 0
 
-    ensure_tessdata(lang)
-    ensure_catalog(lang=lang)
     return run(args.character, lang=lang)
 
 

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+APPDIR="$(dirname "$(readlink -f "$0")")"
+PYVER="$(basename "$(echo "$APPDIR"/usr/lib/python3.* | awk '{print $1}')")"
+export APPDIR
+export PATH="$APPDIR/usr/bin:${PATH:-}"
+export LD_LIBRARY_PATH="$APPDIR/usr/lib:${LD_LIBRARY_PATH:-}"
+export PYTHONHOME="$APPDIR/usr"
+export PYTHONPATH="$APPDIR/usr/lib/${PYVER}/site-packages:${PYTHONPATH:-}"
+export TESSDATA_PREFIX="$APPDIR/usr/share/tessdata"
+export NIGHTREIGN_OODLE_HELPER="$APPDIR/usr/lib/nightreign-armory-overlay/oodledec.exe"
+export NIGHTREIGN_TESSERACT="$APPDIR/usr/bin/tesseract"
+export GI_TYPELIB_PATH="$APPDIR/usr/lib/girepository-1.0:${GI_TYPELIB_PATH:-}"
+
+exec "$APPDIR/usr/bin/python3" -m nightreign_armory "$@"

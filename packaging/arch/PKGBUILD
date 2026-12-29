@@ -1,0 +1,68 @@
+# Maintainer: Lucas Mesquita de Souza
+pkgname=nightreign-armory-overlay
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Native Wayland overlay that reads Nightreign armaments and shows Nightfarer match"
+arch=('x86_64')
+url="https://github.com/lucasmsouza24/nightreign-armory-overlay"
+license=('MIT')
+depends=(
+  'python'
+  'python-pyqt6'
+  'python-gobject'
+  'python-pillow'
+  'python-numpy'
+  'python-pycryptodome'
+  'python-zstandard'
+  'tesseract'
+  'tesseract-data-eng'
+  'tesseract-data-por'
+  'wine'
+  'qt6-tools'
+)
+makedepends=(
+  'clang'
+  'lld'
+  'wine'
+)
+options=('!debug')
+source=()
+sha256sums=()
+
+_repo_root() {
+  realpath "$startdir/../.."
+}
+
+build() {
+  local root
+  root="$(_repo_root)"
+  bash "$root/packaging/build-oodle-helper.sh" "$srcdir/oodledec.exe"
+}
+
+package() {
+  local root pyver site
+  root="$(_repo_root)"
+  pyver="$(python -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+  site="$pkgdir/usr/lib/python${pyver}/site-packages"
+  install -d "$site" "$pkgdir/usr/bin"
+  cp -a "$root/src/nightreign_armory" "$site/"
+  find "$site/nightreign_armory" -name '__pycache__' -type d -prune -exec rm -rf {} +
+  install -Dm755 "$srcdir/oodledec.exe" "$pkgdir/usr/lib/nightreign-armory-overlay/oodledec.exe"
+  install -Dm755 "$srcdir/oodledec.exe" "$site/nightreign_armory/oodledec.exe"
+  cat > "$pkgdir/usr/bin/nightreign-armory" <<'EOF'
+#!/usr/bin/python
+from nightreign_armory.__main__ import main
+raise SystemExit(main())
+EOF
+  chmod 755 "$pkgdir/usr/bin/nightreign-armory"
+  install -Dm644 "$root/packaging/linux/nightreign-armory-overlay.desktop" \
+    "$pkgdir/usr/share/applications/nightreign-armory-overlay.desktop"
+  install -Dm644 "$root/packaging/linux/nightreign-armory-overlay.svg" \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/nightreign-armory-overlay.svg"
+  if [[ -f "$root/packaging/linux/nightreign-armory-overlay.png" ]]; then
+    install -Dm644 "$root/packaging/linux/nightreign-armory-overlay.png" \
+      "$pkgdir/usr/share/icons/hicolor/256x256/apps/nightreign-armory-overlay.png"
+  fi
+  install -Dm644 "$root/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 "$root/NOTICE" "$pkgdir/usr/share/licenses/$pkgname/NOTICE"
+}

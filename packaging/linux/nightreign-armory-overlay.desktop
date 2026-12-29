@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Nightreign Armory Overlay
+Comment=Show Nightreign weapon scaling and Nightfarer match
+Exec=nightreign-armory
+Icon=nightreign-armory-overlay
+Terminal=false
+Categories=Utility;
+Keywords=Nightreign;overlay;armory;
+StartupNotify=false

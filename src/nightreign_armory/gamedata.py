@@ -26,6 +26,7 @@ from nightreign_armory.paths import (
     catalog_meta_path,
     characters_path,
 )
+from nightreign_armory.runtime import find_bundled_helper, find_wine, wine_environment
 
 try:
     from Cryptodome.Cipher import AES
@@ -630,7 +631,7 @@ class OodleDecompressor:
         if not self.dll.exists():
             raise GameDataError("oo2core_9_win64.dll is not in the Game folder.")
         self.helper = ensure_oodle_helper()
-        self.wine = shutil.which("wine") or shutil.which("wine64")
+        self.wine = find_wine()
         if not self.wine:
             raise GameDataError("Wine is required to load the game's Oodle DLL.")
 
@@ -647,7 +648,7 @@ class OodleDecompressor:
                 _win_path(dst),
                 str(uncompressed),
             ]
-            result = subprocess.run(command, capture_output=True, text=True)
+            result = subprocess.run(command, capture_output=True, text=True, env=wine_environment(self.wine))
             if result.returncode != 0 or not dst.exists():
                 detail = (result.stderr or result.stdout).strip()
                 raise GameDataError(f"Failed to decompress with the game's Oodle library. {detail}")
@@ -655,6 +656,9 @@ class OodleDecompressor:
 
 
 def ensure_oodle_helper() -> Path:
+    bundled = find_bundled_helper()
+    if bundled is not None:
+        return bundled
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     if OODLE_HELPER_PATH.exists() and OODLE_HELPER_PATH.stat().st_mtime >= OODLE_SOURCE.stat().st_mtime:
         return OODLE_HELPER_PATH
@@ -663,7 +667,7 @@ def ensure_oodle_helper() -> Path:
     kernel32 = _find_wine_kernel32()
     if not clang or not lld or kernel32 is None:
         raise GameDataError(
-            "Reading game text requires clang, lld-link, and Wine's Win32 libraries."
+            "The packaged Oodle helper is missing, and this install cannot build it."
         )
     with tempfile.TemporaryDirectory() as tmp:
         obj = Path(tmp) / "oodledec.obj"

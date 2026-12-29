@@ -13,47 +13,50 @@ Documentação em inglês: [README.md](README.md).
 - KDE Plasma em Wayland
 - Nightreign em **janela sem borda**, 1920x1080
 - Idioma do jogo igual ao do overlay: inglês por padrão, português se for escolhido
-- Tesseract OCR
-- Wine, para carregar `Game/oo2core_9_win64.dll`
-- clang e lld, para gerar o leitor Oodle local
-- Python 3.11+, PyQt6, Pillow, numpy, pycryptodome, zstandard
 
 Na v1 o overlay precisa da janela sem borda para o KWin deixar o ícone visível em cima do jogo. Item no chão, baú e loja ficam de fora.
 
-## Como abrir
+## Instalação
+
+### Pacote Arch / CachyOS
+
+A partir de um clone deste repositório:
 
 ```bash
-PYTHONPATH=src python3 -m nightreign_armory --character Wylder
+cd packaging/arch
+makepkg -si
 ```
 
-O inglês é o padrão. Para usar português na interface, no OCR e nos nomes do jogo:
+Ou instale um pacote já gerado:
 
 ```bash
-PYTHONPATH=src python3 -m nightreign_armory --lang pt --character Selvagem
+sudo pacman -U nightreign-armory-overlay-*.pkg.tar.zst
 ```
 
-O idioma também pode ser trocado no painel do overlay. A escolha fica salva em `~/.config/nightreign-armory.json`.
+O `pacman` instala Wine, Tesseract e as bibliotecas Python. Depois disso, abra **Nightreign Armory Overlay** pelo menu do Plasma.
 
-Na primeira execução o app:
+### AppImage
+
+```bash
+chmod +x NightreignArmoryOverlay-x86_64.AppImage && ./NightreignArmoryOverlay-x86_64.AppImage
+```
+
+O AppImage já inclui Python, Tesseract e os dados de OCR. Ele usa o Wine do sistema, ou o Wine que vem com o Proton da Steam.
+
+## Primeira abertura
+
+Na primeira vez o app:
 
 - localiza a instalação Steam do Nightreign
 - gera `~/.cache/nightreign-armory-overlay/<lang>/armaments.json` e `characters.json`
-- baixa o trained data do Tesseract correspondente (`eng.traineddata` ou `por.traineddata`) para `~/.cache/nightreign-armory-overlay/tessdata/`
+- prepara os dados de OCR se ainda não estiverem disponíveis
 
-Se o jogo atualizar, o catálogo é gerado de novo. Para forçar:
+Uma janela de progresso aparece enquanto o catálogo é gerado. Nas aberturas seguintes o overlay sobe direto.
 
-```bash
-PYTHONPATH=src python3 -m nightreign_armory --rebuild-catalog
-```
-
-Prova de captura, sem o overlay:
-
-```bash
-PYTHONPATH=src python3 -m nightreign_armory --capture-proof /tmp/nightreign-armory-proof.png
-```
+O inglês é o padrão. O idioma pode ser trocado no painel do overlay. A escolha fica salva em `~/.config/nightreign-armory.json`.
 
 1. Abra o Nightreign pela Steam.
-2. Abra o overlay.
+2. Abra o overlay pelo menu do Plasma ou pelo AppImage.
 3. Escolha o Nightfarer no painel. A escolha fica salva para a próxima abertura.
 4. Abra o inventário e selecione uma arma.
 
@@ -66,6 +69,30 @@ O overlay grava regras de janela em `~/.config/kwinrulesrc` para ficar acima do 
 - Scaling: For, Des, Int, Fé, Arc no português; STR, DEX, INT, FAI, ARC no inglês
 - Marca de combinação com o personagem
 
+## Desenvolvimento
+
+```bash
+PYTHONPATH=src python3 -m nightreign_armory --character Wylder
+```
+
+Português:
+
+```bash
+PYTHONPATH=src python3 -m nightreign_armory --lang pt --character Selvagem
+```
+
+Forçar a geração do catálogo:
+
+```bash
+PYTHONPATH=src python3 -m nightreign_armory --rebuild-catalog
+```
+
+Gerar o AppImage:
+
+```bash
+bash packaging/appimage/build.sh
+```
+
 ## Licença
 
-O código deste repositório está sob a licença MIT. Os trained data do Tesseract são baixados em tempo de execução e seguem a Apache 2.0; veja `NOTICE`.
+O código deste repositório está sob a licença MIT. Os trained data do Tesseract seguem a Apache 2.0; veja `NOTICE`.

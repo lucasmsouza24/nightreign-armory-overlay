@@ -28,6 +28,7 @@ from nightreign_armory.i18n import get_language, set_language, t
 from nightreign_armory.ocr import ensure_tessdata, read_character_text, read_weapon_text
 from nightreign_armory.recommend import recommendation
 from nightreign_armory.settings import load_character_id, load_lang, save_character_id, save_lang
+from nightreign_armory.startup import prepare_overlay
 
 
 class OverlayCanvas(QWidget):
@@ -299,6 +300,10 @@ def run(character_name: str | None = None, lang: str | None = None) -> int:
     resolved = set_language(lang or load_lang() or "en")
     save_lang(resolved)
     app = QApplication(sys.argv)
+    app.setApplicationName("Nightreign Armory Overlay")
+    app.setDesktopFileName("nightreign-armory-overlay")
+    if not prepare_overlay(resolved):
+        return 1
     armory = ArmoryApp()
     if character_name:
         for character in armory.characters:

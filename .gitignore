@@ -10,3 +10,11 @@ build/
 *.png
 data/*.json
 data/tessdata/
+src/nightreign_armory/oodledec.exe
+packaging/arch/pkg/
+packaging/arch/src/
+packaging/arch/*.pkg.tar.*
+packaging/appimage/AppDir/
+packaging/appimage/*.AppImage
+packaging/appimage/appimagetool-x86_64.AppImage
+packaging/appimage/.venv/

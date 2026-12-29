@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 import subprocess
 import tempfile
 import urllib.request
@@ -10,6 +9,7 @@ from PIL import Image, ImageOps
 
 from nightreign_armory.i18n import get_language, ocr_lang
 from nightreign_armory.paths import TESSDATA_DIR
+from nightreign_armory.runtime import find_tesseract, find_traineddata, tesseract_environment
 
 # Weapon name region in the inventory, relative to a 16:9 window.
 # Slightly taller than a single line so type + name both fit.
@@ -24,9 +24,10 @@ def traineddata_name(lang: str | None = None) -> str:
 
 def ensure_tessdata(lang: str | None = None) -> Path:
     lang = lang or get_language()
+    existing = find_traineddata(lang)
+    if existing is not None:
+        return existing
     trained = TESSDATA_DIR / traineddata_name(lang)
-    if trained.exists() and trained.stat().st_size > 0:
-        return trained
     TESSDATA_DIR.mkdir(parents=True, exist_ok=True)
     tmp_path = trained.with_suffix(".download")
     urllib.request.urlretrieve(TESSDATA_URL.format(name=trained.name), tmp_path)
@@ -57,17 +58,17 @@ def preprocess(image: Image.Image) -> Image.Image:
 
 def run_tesseract(image: Image.Image, psm: int = 6, lang: str | None = None) -> str:
     lang = lang or get_language()
-    tessdata = TESSDATA_DIR
-    ensure_tessdata(lang)
+    tesseract = find_tesseract()
+    if not tesseract:
+        raise RuntimeError("Tesseract OCR was not found.")
+    trained = ensure_tessdata(lang)
     with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as handle:
         temp_path = Path(handle.name)
     try:
         preprocess(image).save(temp_path)
-        env = os.environ.copy()
-        env["TESSDATA_PREFIX"] = str(tessdata)
         result = subprocess.run(
             [
-                "tesseract",
+                tesseract,
                 str(temp_path),
                 "stdout",
                 "-l",
@@ -78,7 +79,7 @@ def run_tesseract(image: Image.Image, psm: int = 6, lang: str | None = None) -> 
             check=False,
             capture_output=True,
             text=True,
-            env=env,
+            env=tesseract_environment(trained),
         )
         return result.stdout.strip()
     finally:
