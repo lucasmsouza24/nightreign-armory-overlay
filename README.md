@@ -6,7 +6,8 @@ The app does not inject into the game and does not write to the Nightreign folde
 
 This project is unofficial and is not affiliated with FromSoftware or Bandai Namco. The repository contains code, tests, and documentation. Names, IDs, and scaling values come from the player's local installation.
 
-Portuguese documentation: [README.pt-BR.md](README.pt-BR.md).
+Portuguese documentation: [README.pt-BR.md](README.pt-BR.md).  
+Contributor guide: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Requirements
 
@@ -71,35 +72,35 @@ The overlay writes window rules to `~/.config/kwinrulesrc` so it stays above the
 
 ## Development
 
+Full contributor setup, system packages, and test notes are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Install [uv](https://docs.astral.sh/uv/), then from the repository root:
+
 ```bash
-PYTHONPATH=src python3 -m nightreign_armory --character Wylder
+uv sync
+source .venv/bin/activate
 ```
 
-Portuguese:
+Run the tests:
 
 ```bash
-PYTHONPATH=src python3 -m nightreign_armory --lang pt --character Selvagem
+uv run pytest
+uv run coverage run -m pytest
+uv run coverage report -m
 ```
 
-Force a catalog rebuild:
+Run the overlay from source:
 
 ```bash
-PYTHONPATH=src python3 -m nightreign_armory --rebuild-catalog
+uv run nightreign-armory --character Wylder
+uv run nightreign-armory --lang pt --character Selvagem
+uv run nightreign-armory --rebuild-catalog
 ```
 
 Build the AppImage:
 
 ```bash
 bash packaging/appimage/build.sh
-```
-
-Run the tests:
-
-```bash
-python3 -m pip install -e ".[dev]"
-PYTHONPATH=src python3 -m pytest tests
-PYTHONPATH=src python3 -m coverage run --source=src/nightreign_armory -m pytest tests
-PYTHONPATH=src python3 -m coverage report -m
 ```
 
 ## License

@@ -1,0 +1,136 @@
+# Como contribuir
+
+Este guia é para quem quiser alterar o overlay, rodar a partir do código ou adicionar testes. Versão em inglês: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+O repositório usa [uv](https://docs.astral.sh/uv/) e Python 3.14. O lockfile é o `uv.lock`. No desenvolvimento, não instale o projeto com o `pip` do sistema.
+
+## O que você precisa
+
+### Sempre
+
+- Git
+- [uv](https://docs.astral.sh/uv/getting-started/installation/)
+- Compilador C e os headers usados para gerar o PyGObject
+
+No Arch / CachyOS:
+
+```bash
+sudo pacman -S --needed uv base-devel cairo gobject-introspection pkgconf
+```
+
+No Debian / Ubuntu:
+
+```bash
+sudo apt install build-essential libcairo2-dev libgirepository-2.0-dev pkg-config
+```
+
+Se `libgirepository-2.0-dev` não existir, instale `libgirepository1.0-dev`.
+
+O uv lê `.python-version` e usa Python 3.14. Se esse interpretador não estiver instalado, o uv pode baixá-lo.
+
+### Para abrir o overlay
+
+Os testes automáticos não precisam do jogo. Abrir o overlay precisa:
+
+- KDE Plasma em Wayland
+- Nightreign em janela sem borda, 1920x1080
+- Tesseract OCR
+- Wine, ou o Wine que vem com o Proton da Steam
+- Idioma do jogo igual ao do overlay
+
+### Para recompilar o leitor Oodle empacotado
+
+Só é necessário ao alterar `src/nightreign_armory/oodledec.c`:
+
+```bash
+sudo pacman -S --needed clang lld wine
+bash packaging/build-oodle-helper.sh
+```
+
+## Instalar o ambiente
+
+```bash
+git clone https://github.com/lucasmsouza24/nightreign-armory-overlay.git
+cd nightreign-armory-overlay
+uv sync
+```
+
+O `uv sync` cria `.venv`, instala o app e as ferramentas de desenvolvimento (`pytest` e `coverage`).
+
+Ative o ambiente se quiser uma sessão normal de shell:
+
+```bash
+source .venv/bin/activate
+```
+
+Saia com `deactivate`. Também dá para pular a ativação e prefixar os comandos com `uv run`.
+
+## Rodar os testes
+
+A suíte precisa passar sem o Nightreign instalado. Dois testes ao vivo do catálogo só rodam quando o jogo é encontrado; senão o pytest os pula.
+
+```bash
+uv run pytest
+```
+
+Variações úteis:
+
+```bash
+uv run pytest tests/test_catalog.py
+uv run pytest tests/test_recommend.py::test_fixture_greatsword_matches_wylder
+uv run pytest -k scaling
+```
+
+Cobertura:
+
+```bash
+uv run coverage run -m pytest
+uv run coverage report -m
+```
+
+Os testes não gravam `~/.config/nightreign-armory.json` nem `~/.config/kwinrulesrc`. O posicionamento da janela do overlay e a captura real do KWin continuam manuais.
+
+## Abrir o overlay a partir do código
+
+```bash
+uv run nightreign-armory
+uv run nightreign-armory --lang pt --character Selvagem
+uv run nightreign-armory --rebuild-catalog
+```
+
+Forma equivalente pelo módulo:
+
+```bash
+uv run python -m nightreign_armory --character Wylder
+```
+
+O inglês é o padrão. `--lang` aceita `en` ou `pt` e salva a escolha.
+
+Se o jogo não estiver na biblioteca padrão da Steam:
+
+```bash
+export NIGHTREIGN_GAME_DIR="/caminho/para/ELDEN RING NIGHTREIGN/Game"
+```
+
+Outros overrides opcionais:
+
+- `NIGHTREIGN_WINE`: binário do Wine, usado só para ler o catálogo local
+- `NIGHTREIGN_TESSERACT`: binário do Tesseract
+- `NIGHTREIGN_OODLE_HELPER`: `oodledec.exe` empacotado
+
+O catálogo local e os dados de OCR ficam em `~/.cache/nightreign-armory-overlay/`. O Nightfarer e o idioma salvos ficam em `~/.config/nightreign-armory.json`.
+
+## Organização
+
+- `src/nightreign_armory/`: código da aplicação
+- `tests/`: testes unitários e fixtures JSON
+- `packaging/`: pacote Arch, AppImage e build do leitor Oodle
+- `pyproject.toml`, `.python-version`, `uv.lock`: ambiente e dependências
+
+## Antes de abrir um pull request
+
+1. Mantenha o Nightreign vanilla. Não adicione escrita na pasta do jogo, injeção ou mods.
+2. Rode `uv run pytest`.
+3. Se alterar matching, scaling, OCR, catálogo ou primeira abertura, adicione ou atualize testes.
+4. Mantenha o texto para o usuário em inglês no `README.md` e em português no `README.pt-BR.md`.
+5. Não faça commit de `.venv/`, JSON de catálogo extraído do jogo ou `oodledec.exe`.

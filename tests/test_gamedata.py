@@ -150,8 +150,7 @@ def test_dcx_krak_requires_oodle():
 
 
 def test_decrypt_regulation_roundtrip():
-    from Cryptodome.Cipher import AES
-    from nightreign_armory.gamedata import NR_REGULATION_KEY
+    from nightreign_armory.gamedata import AES, NR_REGULATION_KEY
 
     iv = b"0123456789abcdef"
     plain = b"abcdefghijklmnop"
