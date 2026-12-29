@@ -3,6 +3,7 @@ from pathlib import Path
 from PIL import Image
 
 from nightreign_armory import ocr
+from nightreign_armory.i18n import set_language, t
 from nightreign_armory.ocr import CHARACTER_BOX, NAME_BOX, crop_rel, ensure_tessdata, preprocess, run_tesseract
 
 
@@ -62,10 +63,18 @@ def test_run_tesseract_uses_language_and_deletes_temp_file(monkeypatch, tmp_path
 
 def test_run_tesseract_requires_binary(monkeypatch):
     monkeypatch.setattr(ocr, "find_tesseract", lambda: None)
+    set_language("en")
     try:
-        run_tesseract(Image.new("RGB", (10, 10), "white"))
+        run_tesseract(Image.new("RGB", (10, 10), "white"), lang="en")
     except RuntimeError as exc:
-        assert "Tesseract" in str(exc)
+        assert str(exc) == t("tesseract_missing", lang="en")
+    else:
+        raise AssertionError("expected RuntimeError")
+    try:
+        run_tesseract(Image.new("RGB", (10, 10), "white"), lang="pt")
+    except RuntimeError as exc:
+        assert str(exc) == t("tesseract_missing", lang="pt")
+        assert "não foi encontrado" in str(exc)
     else:
         raise AssertionError("expected RuntimeError")
 

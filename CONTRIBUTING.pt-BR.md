@@ -124,6 +124,8 @@ Outros overrides opcionais:
 
 O catálogo local e os dados de OCR ficam em `~/.cache/nightreign-armory-overlay/`. O Nightfarer e o idioma salvos ficam em `~/.config/nightreign-armory.json`.
 
+Na primeira abertura, ou quando esse cache estiver vazio, o app baixa os dados treinados do Tesseract e as definições do Paramdex para o mesmo cache. Cada download usa uma revisão pinada, timeout de 60 segundos e conferência SHA-256. Um hash diferente apaga o arquivo e faz a preparação falhar.
+
 ## Organização
 
 - `src/nightreign_armory/`: código da aplicação

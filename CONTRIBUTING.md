@@ -124,6 +124,8 @@ Other optional overrides:
 
 Local catalog and OCR data live in `~/.cache/nightreign-armory-overlay/`. The saved Nightfarer and language live in `~/.config/nightreign-armory.json`.
 
+On first launch, or when that cache is empty, the app downloads Tesseract trained data and Paramdex definition files into the same cache. Each download uses a pinned revision, a 60-second timeout, and SHA-256 verification. A mismatched hash deletes the file and fails setup.
+
 ## Layout
 
 - `src/nightreign_armory/`: application code

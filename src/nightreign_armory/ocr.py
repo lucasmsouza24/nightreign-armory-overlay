@@ -7,7 +7,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 from nightreign_armory.download import download_verified
-from nightreign_armory.i18n import get_language, ocr_lang
+from nightreign_armory.i18n import get_language, ocr_lang, t
 from nightreign_armory.paths import TESSDATA_DIR
 from nightreign_armory.runtime import find_tesseract, find_traineddata, tesseract_environment
 
@@ -66,7 +66,7 @@ def run_tesseract(image: Image.Image, psm: int = 6, lang: str | None = None) -> 
     lang = lang or get_language()
     tesseract = find_tesseract()
     if not tesseract:
-        raise RuntimeError("Tesseract OCR was not found.")
+        raise RuntimeError(t("tesseract_missing", lang=lang))
     trained = ensure_tessdata(lang)
     with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as handle:
         temp_path = Path(handle.name)

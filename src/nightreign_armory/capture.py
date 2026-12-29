@@ -27,7 +27,7 @@ class GameWindow:
     height: int
 
 
-def _run_kwin_script(script: str, plugin: str) -> str:
+def _run_kwin_script(script: str, plugin: str, collect_output: bool = True) -> str:
     with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as handle:
         handle.write(script)
         script_path = handle.name
@@ -51,6 +51,8 @@ def _run_kwin_script(script: str, plugin: str) -> str:
             text=True,
         )
         time.sleep(0.25)
+        if not collect_output:
+            return ""
         journal = subprocess.run(
             ["journalctl", "--user", "-n", "250", "--no-pager", "-o", "cat"],
             check=True,
@@ -191,7 +193,7 @@ for (var i = 0; i < windows.length; i++) {{
     }}
 }}
 """
-    _run_kwin_script(script, "nightreign-armory-place")
+    _run_kwin_script(script, "nightreign-armory-place", collect_output=False)
 
 
 def capture_window(uuid: str) -> Image.Image:

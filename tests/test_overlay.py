@@ -211,3 +211,86 @@ def test_loop_uses_loaded_catalog_without_ensuring_again(monkeypatch, tmp_path):
     assert calls["ensure"] == 0
     assert "Test Greatsword" in app.latest_text
     assert app.latest_status.startswith("Wylder:")
+
+
+def _stop_after_wait(app):
+    def stop_after_wait(_timeout):
+        app.stop_event.set()
+        return True
+
+    return stop_after_wait
+
+
+def test_loop_reports_when_game_is_not_running(monkeypatch, tmp_path):
+    app = make_app(monkeypatch, tmp_path)
+    monkeypatch.setattr("nightreign_armory.overlay.find_game_window", lambda: None)
+    monkeypatch.setattr(app.stop_event, "wait", _stop_after_wait(app))
+    app.loop()
+    assert app.latest_status == t("not_running")
+    assert app.latest_text == ""
+
+
+def test_loop_skips_ocr_when_overlay_is_off(monkeypatch, tmp_path):
+    app = make_app(monkeypatch, tmp_path)
+    app.enabled = False
+    app.last_window = GameWindow("uuid", "ELDEN RING NIGHTREIGN", 0, 0, 1920, 1080)
+    monkeypatch.setattr("nightreign_armory.overlay.place_armory_windows", lambda window: None)
+
+    def fail_capture(_uuid):
+        raise AssertionError("OCR capture should not run while the overlay is off")
+
+    monkeypatch.setattr("nightreign_armory.overlay.capture_window", fail_capture)
+    monkeypatch.setattr(app.stop_event, "wait", _stop_after_wait(app))
+    app.loop()
+    assert app.latest_status == t("overlay_off")
+
+
+def test_loop_clears_window_after_capture_failure(monkeypatch, tmp_path):
+    app = make_app(monkeypatch, tmp_path)
+    app.last_window = GameWindow("uuid", "ELDEN RING NIGHTREIGN", 0, 0, 1920, 1080)
+    monkeypatch.setattr("nightreign_armory.overlay.place_armory_windows", lambda window: None)
+
+    def fail_capture(_uuid):
+        raise RuntimeError("capture failed")
+
+    monkeypatch.setattr("nightreign_armory.overlay.capture_window", fail_capture)
+    monkeypatch.setattr(app.stop_event, "wait", _stop_after_wait(app))
+    app.loop()
+    assert app.last_window is None
+    assert "capture failed" in app.latest_status
+
+
+def test_loop_reports_unrecognized_weapon(monkeypatch, tmp_path):
+    app = make_app(monkeypatch, tmp_path)
+    app.selected_id = 1
+    app.last_window = GameWindow("uuid", "ELDEN RING NIGHTREIGN", 0, 0, 1920, 1080)
+    monkeypatch.setattr(
+        "nightreign_armory.overlay.capture_window",
+        lambda uuid: Image.new("RGB", (8, 8), "white"),
+    )
+    monkeypatch.setattr("nightreign_armory.overlay.read_weapon_text", lambda image, lang=None: "???")
+    monkeypatch.setattr("nightreign_armory.overlay.place_armory_windows", lambda window: None)
+    monkeypatch.setattr(app.stop_event, "wait", _stop_after_wait(app))
+    app.loop()
+    assert app.latest_text == ""
+    assert app.latest_status == t("no_weapon")
+
+
+def test_loop_detects_nightfarer_from_ocr(monkeypatch, tmp_path):
+    app = make_app(monkeypatch, tmp_path)
+    saved: list[int | None] = []
+    monkeypatch.setattr("nightreign_armory.overlay.save_character_id", saved.append)
+    monkeypatch.setattr(
+        "nightreign_armory.overlay.capture_window",
+        lambda uuid: Image.new("RGB", (8, 8), "white"),
+    )
+    monkeypatch.setattr("nightreign_armory.overlay.read_character_text", lambda image, lang=None: "Wylder")
+    monkeypatch.setattr("nightreign_armory.overlay.read_weapon_text", lambda image, lang=None: "Test Greatsword")
+    monkeypatch.setattr("nightreign_armory.overlay.match_character", lambda text, characters: CHARACTERS[0])
+    monkeypatch.setattr("nightreign_armory.overlay.place_armory_windows", lambda window: None)
+    app.last_window = GameWindow("uuid", "ELDEN RING NIGHTREIGN", 0, 0, 1920, 1080)
+    monkeypatch.setattr(app.stop_event, "wait", _stop_after_wait(app))
+    app.loop()
+    assert app.selected_id == 1
+    assert saved == [1]
+    assert "Test Greatsword" in app.latest_text

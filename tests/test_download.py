@@ -3,6 +3,7 @@ import hashlib
 import pytest
 
 from nightreign_armory.download import DownloadError, download_verified, sha256_file
+from nightreign_armory.i18n import set_language, t
 
 
 class FakeResponse:
@@ -45,10 +46,15 @@ def test_download_verified_rejects_bad_checksum(tmp_path, monkeypatch):
         "nightreign_armory.download.urllib.request.urlopen",
         lambda url, timeout: FakeResponse(b"corrupt"),
     )
-    with pytest.raises(DownloadError):
+    set_language("en")
+    with pytest.raises(DownloadError, match="checksum"):
         download_verified("https://example.test/eng", dest, "0" * 64)
     assert not dest.exists()
     assert not dest.with_name(dest.name + ".download").exists()
+    set_language("pt")
+    with pytest.raises(DownloadError, match="checksum"):
+        download_verified("https://example.test/eng", dest, "0" * 64)
+    assert t("download_checksum", lang="pt", name=dest.name).startswith("O arquivo baixado")
 
 
 def test_download_verified_times_out(tmp_path, monkeypatch):
@@ -58,8 +64,28 @@ def test_download_verified_times_out(tmp_path, monkeypatch):
         raise TimeoutError("timed out")
 
     monkeypatch.setattr("nightreign_armory.download.urllib.request.urlopen", fail)
-    with pytest.raises(TimeoutError):
+    set_language("en")
+    with pytest.raises(DownloadError, match="timed out"):
         download_verified("https://example.test/eng", dest, "0" * 64, timeout=1)
+    assert not dest.exists()
+    set_language("pt")
+    with pytest.raises(DownloadError, match="tempo limite"):
+        download_verified("https://example.test/eng", dest, "0" * 64, timeout=1)
+
+
+def test_download_verified_wraps_network_failure(tmp_path, monkeypatch):
+    dest = tmp_path / "eng.traineddata"
+
+    def fail(url, timeout):
+        raise OSError("network down")
+
+    monkeypatch.setattr("nightreign_armory.download.urllib.request.urlopen", fail)
+    set_language("en")
+    with pytest.raises(DownloadError, match="Failed to download"):
+        download_verified("https://example.test/eng", dest, "0" * 64)
+    set_language("pt")
+    with pytest.raises(DownloadError, match="Falha ao baixar"):
+        download_verified("https://example.test/eng", dest, "0" * 64)
     assert not dest.exists()
 
 

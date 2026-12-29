@@ -8,6 +8,7 @@ import zstandard
 from nightreign_armory.gamedata import (
     DefField,
     GameDataError,
+    OodleDecompressor,
     _level15_status,
     _path_hash,
     _preferred_types,
@@ -29,7 +30,7 @@ from nightreign_armory.gamedata import (
     read_fmg,
     sha256_file,
 )
-from nightreign_armory.i18n import set_language
+from nightreign_armory.i18n import set_language, t
 from nightreign_armory.recommend import recommendation
 
 
@@ -106,8 +107,13 @@ def test_find_game_dir_uses_env(tmp_path, monkeypatch):
 def test_find_game_dir_raises_when_missing(monkeypatch, tmp_path):
     monkeypatch.setenv("NIGHTREIGN_GAME_DIR", str(tmp_path / "missing"))
     monkeypatch.setattr("nightreign_armory.gamedata.Path.home", lambda: tmp_path)
-    with pytest.raises(GameDataError):
+    set_language("en")
+    with pytest.raises(GameDataError, match="Nightreign installation not found"):
         find_game_dir()
+    set_language("pt")
+    with pytest.raises(GameDataError, match="Instalação do Nightreign não encontrada"):
+        find_game_dir()
+    assert t("game_dir_missing", lang="en") != t("game_dir_missing", lang="pt")
 
 
 def test_ensure_catalog_skips_rebuild_when_current(monkeypatch):
@@ -148,6 +154,45 @@ def test_dcx_krak_requires_oodle():
     header[0x28:0x2C] = b"KRAK"
     with pytest.raises(GameDataError):
         dcx_decompress(bytes(header) + b"data", None)
+
+
+def test_dcx_rejects_unsupported_compression():
+    header = bytearray(0x4C)
+    header[0:4] = b"DCX\0"
+    struct.pack_into(">I", header, 0x1C, 4)
+    struct.pack_into(">I", header, 0x20, 4)
+    header[0x28:0x2C] = b"XXXX"
+    set_language("en")
+    with pytest.raises(GameDataError, match="Unsupported DCX compression"):
+        dcx_decompress(bytes(header) + b"data", None)
+    set_language("pt")
+    with pytest.raises(GameDataError, match="Compressão DCX não suportada"):
+        dcx_decompress(bytes(header) + b"data", None)
+
+
+def test_read_bnd4_rejects_invalid_header():
+    set_language("en")
+    with pytest.raises(GameDataError, match="File is not BND4"):
+        read_bnd4(b"XXXX", None)
+    set_language("pt")
+    with pytest.raises(GameDataError, match="não é BND4"):
+        read_bnd4(b"XXXX", None)
+
+
+def test_oodle_decompressor_requires_dll_and_wine(tmp_path, monkeypatch):
+    set_language("en")
+    with pytest.raises(GameDataError, match="oo2core_9_win64.dll"):
+        OodleDecompressor(tmp_path)
+    (tmp_path / "oo2core_9_win64.dll").write_bytes(b"dll")
+    helper = tmp_path / "oodledec.exe"
+    helper.write_bytes(b"MZ")
+    monkeypatch.setattr("nightreign_armory.gamedata.ensure_oodle_helper", lambda: helper)
+    monkeypatch.setattr("nightreign_armory.gamedata.find_wine", lambda: None)
+    with pytest.raises(GameDataError, match="Wine is required"):
+        OodleDecompressor(tmp_path)
+    set_language("pt")
+    with pytest.raises(GameDataError, match="Wine é necessário"):
+        OodleDecompressor(tmp_path)
 
 
 def test_decrypt_regulation_roundtrip():

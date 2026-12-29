@@ -25,6 +25,16 @@ def test_save_lang_preserves_character_id(tmp_path, monkeypatch):
     assert payload["lang"] == "en"
 
 
+def test_save_lang_ignores_invalid_language(tmp_path, monkeypatch):
+    config = tmp_path / "nightreign-armory.json"
+    monkeypatch.setattr(settings, "CONFIG_PATH", config)
+    settings.save_lang("pt")
+    settings.save_lang("nope")
+    payload = json.loads(config.read_text(encoding="utf-8"))
+    assert payload["lang"] == "pt"
+    assert settings.load_lang() == "pt"
+
+
 def test_invalid_config_json_is_ignored(tmp_path, monkeypatch):
     config = tmp_path / "nightreign-armory.json"
     config.write_text("{not json", encoding="utf-8")

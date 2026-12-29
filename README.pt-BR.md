@@ -52,6 +52,8 @@ Na primeira vez o app:
 - gera `~/.cache/nightreign-armory-overlay/<lang>/armaments.json` e `characters.json`
 - prepara os dados de OCR se ainda não estiverem disponíveis
 
+Se o cache estiver vazio, o app baixa os dados treinados do Tesseract e as definições do Paramdex para `~/.cache/nightreign-armory-overlay/`. Cada download usa uma revisão pinada, timeout de 60 segundos e conferência SHA-256. Se o hash não bater, o arquivo é descartado e a preparação mostra um erro.
+
 O Wine, ou o Wine que vem com o Proton da Steam, serve só para ler o catálogo local. O overlay em si continua nativo.
 
 Uma janela de progresso aparece enquanto o catálogo é gerado. Nas aberturas seguintes o overlay sobe direto.

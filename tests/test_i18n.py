@@ -38,3 +38,22 @@ def test_language_maps_for_game_and_ocr():
     assert default_character_name("en") == "Wylder"
     assert default_character_name("pt") == "Selvagem"
     assert normalize_lang("english") == "en"
+
+
+def test_runtime_error_strings_exist_in_both_languages():
+    keys = (
+        "tesseract_missing",
+        "game_dir_missing",
+        "download_checksum",
+        "download_timeout",
+        "download_failed",
+        "wine_required",
+        "oodle_dll_missing",
+        "helper_missing",
+    )
+    for key in keys:
+        english = t(key, lang="en", name="file", detail="x")
+        portuguese = t(key, lang="pt", name="file", detail="x")
+        assert english
+        assert portuguese
+        assert english != portuguese
