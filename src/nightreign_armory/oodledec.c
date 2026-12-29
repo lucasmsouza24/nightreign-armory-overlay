@@ -1,4 +1,4 @@
-/* Helper Win32: carrega a DLL Oodle da instalação do jogo e descompacta um bloco. */
+/* Win32 helper: load the game's Oodle DLL and decompress one block. */
 
 typedef void *HANDLE;
 typedef void *HMODULE;

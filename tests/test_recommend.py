@@ -5,6 +5,8 @@ import pytest
 
 from nightreign_armory.catalog import match_weapon
 from nightreign_armory.gamedata import find_game_dir
+from nightreign_armory.i18n import set_language, starter_greatsword
+from nightreign_armory.paths import armaments_path, characters_path
 from nightreign_armory.recommend import recommendation, scaling_letters
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -15,7 +17,7 @@ def load_fixture(name: str) -> list[dict]:
 
 
 def test_fixture_greatsword_scaling_letters():
-    weapon = next(item for item in load_fixture("armaments.json") if item["name"] == "Lamina de Teste")
+    weapon = next(item for item in load_fixture("armaments.json") if item["name"] == "Test Greatsword")
     assert scaling_letters(weapon) == {
         "STR": "B",
         "DEX": "C",
@@ -26,17 +28,36 @@ def test_fixture_greatsword_scaling_letters():
 
 
 def test_fixture_greatsword_matches_wylder():
-    weapon = next(item for item in load_fixture("armaments.json") if item["name"] == "Lamina de Teste")
-    wylder = next(item for item in load_fixture("characters.json") if item["name"] == "Selvagem")
-    rec = recommendation(wylder, weapon)
+    weapon = next(item for item in load_fixture("armaments.json") if item["name"] == "Test Greatsword")
+    wylder = next(item for item in load_fixture("characters.json") if item["name"] == "Wylder")
+    rec = recommendation(wylder, weapon, lang="en")
     assert rec["preferred_type"] is True
     assert rec["grade"] in {"great", "decent"}
+    assert rec["grade_label"] == "Match"
+    assert rec["type_label"] == "Greatsword"
+    assert rec["scaling_text"].startswith("STR ")
+
+
+def test_portuguese_recommendation_labels():
+    weapon = next(item for item in load_fixture("armaments.json") if item["name"] == "Test Greatsword")
+    wylder = next(item for item in load_fixture("characters.json") if item["name"] == "Wylder")
+    rec = recommendation(wylder, weapon, lang="pt")
+    assert rec["grade_label"] == "Combina"
+    assert rec["type_label"] == "Espada Grande"
+    assert rec["scaling_text"].startswith("For ")
 
 
 def test_ocr_text_finds_fixture_name():
-    match = match_weapon("Lamina de Teste\nAtaque 58", load_fixture("armaments.json"))
+    match = match_weapon("Test Greatsword\nAttack 58", load_fixture("armaments.json"))
     assert match is not None
-    assert match["name"] == "Lamina de Teste"
+    assert match["name"] == "Test Greatsword"
+
+
+def test_catalog_paths_are_language_specific():
+    assert armaments_path("en") != armaments_path("pt")
+    assert characters_path("en") != characters_path("pt")
+    assert armaments_path("en").parent.name == "en"
+    assert armaments_path("pt").parent.name == "pt"
 
 
 def _game_installed() -> bool:
@@ -47,12 +68,17 @@ def _game_installed() -> bool:
     return True
 
 
-@pytest.mark.skipif(not _game_installed(), reason="Nightreign não está instalado")
-def test_local_extract_wylder_greatsword():
+def _assert_wylder_greatsword(lang: str, weapon_name: str, character_name: str) -> None:
     from nightreign_armory.catalog import load_armaments, load_characters
 
-    weapon = next(item for item in load_armaments() if item["name"] == "Espada Grande do Selvagem")
-    wylder = next(item for item in load_characters() if item["name"] == "Selvagem")
+    set_language(lang)
+    armaments = load_armaments(lang)
+    characters = load_characters(lang)
+    weapon = next(item for item in armaments if item["name"] == weapon_name)
+    wylder = next(item for item in characters if item["name"] == character_name)
+    other_lang = "pt" if lang == "en" else "en"
+    other_name = starter_greatsword(other_lang)
+    assert all(item["name"] != other_name for item in armaments)
     assert scaling_letters(weapon) == {
         "STR": "B",
         "DEX": "C",
@@ -60,6 +86,16 @@ def test_local_extract_wylder_greatsword():
         "FAI": "-",
         "ARC": "-",
     }
-    rec = recommendation(wylder, weapon)
+    rec = recommendation(wylder, weapon, lang=lang)
     assert rec["preferred_type"] is True
     assert rec["grade"] in {"great", "decent"}
+
+
+@pytest.mark.skipif(not _game_installed(), reason="Nightreign is not installed")
+def test_local_extract_wylder_greatsword():
+    _assert_wylder_greatsword("en", "Wylder's Greatsword", "Wylder")
+
+
+@pytest.mark.skipif(not _game_installed(), reason="Nightreign is not installed")
+def test_local_extract_portuguese_when_requested():
+    _assert_wylder_greatsword("pt", "Espada Grande do Selvagem", "Selvagem")

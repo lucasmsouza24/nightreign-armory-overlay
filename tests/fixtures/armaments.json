@@ -1,7 +1,7 @@
 [
   {
     "id": 1,
-    "name": "Lamina de Teste",
+    "name": "Test Greatsword",
     "type": "Greatsword",
     "STR": 54,
     "DEX": 44,
@@ -11,7 +11,7 @@
   },
   {
     "id": 2,
-    "name": "Adaga de Teste",
+    "name": "Test Dagger",
     "type": "Dagger",
     "STR": 13,
     "DEX": 73,

@@ -1,14 +1,25 @@
 from __future__ import annotations
 
+from nightreign_armory.i18n import get_language, t
+
 STAT_ORDER = ("STR", "DEX", "INT", "FAI", "ARC")
 STAT_LABELS = {
-    "STR": "For",
-    "DEX": "Des",
-    "INT": "Int",
-    "FAI": "Fé",
-    "ARC": "Arc",
+    "en": {
+        "STR": "STR",
+        "DEX": "DEX",
+        "INT": "INT",
+        "FAI": "FAI",
+        "ARC": "ARC",
+    },
+    "pt": {
+        "STR": "For",
+        "DEX": "Des",
+        "INT": "Int",
+        "FAI": "Fé",
+        "ARC": "Arc",
+    },
 }
-TYPE_LABELS = {
+TYPE_LABELS_PT = {
     "Dagger": "Adaga",
     "Straight Sword": "Espada Reta",
     "Greatsword": "Espada Grande",
@@ -69,16 +80,22 @@ def scaling_letters(armament: dict) -> dict[str, str]:
     return {stat: scaling_letter(stat, int(armament.get(stat, 0))) for stat in STAT_ORDER}
 
 
-def format_scaling(armament: dict) -> str:
+def format_scaling(armament: dict, lang: str | None = None) -> str:
+    lang = lang or get_language()
     letters = scaling_letters(armament)
-    return "  ".join(f"{STAT_LABELS[stat]} {letters[stat]}" for stat in STAT_ORDER)
+    labels = STAT_LABELS.get(lang, STAT_LABELS["en"])
+    return "  ".join(f"{labels[stat]} {letters[stat]}" for stat in STAT_ORDER)
 
 
-def type_label(armament_type: str) -> str:
-    return TYPE_LABELS.get(armament_type, armament_type)
+def type_label(armament_type: str, lang: str | None = None) -> str:
+    lang = lang or get_language()
+    if lang == "pt":
+        return TYPE_LABELS_PT.get(armament_type, armament_type)
+    return armament_type
 
 
-def recommendation(character: dict, armament: dict) -> dict:
+def recommendation(character: dict, armament: dict, lang: str | None = None) -> dict:
+    lang = lang or get_language()
     letters = scaling_letters(armament)
     score = 0
     for stat in STAT_ORDER:
@@ -89,19 +106,19 @@ def recommendation(character: dict, armament: dict) -> dict:
     preferred = armament.get("type") in character.get("armament_types", [])
     if final_score >= 0.3:
         grade = "great"
-        grade_label = "Combina bem"
+        grade_label = t("grade_great", lang=lang)
     elif final_score > 0.1:
         grade = "decent"
-        grade_label = "Combina"
+        grade_label = t("grade_decent", lang=lang)
     else:
         grade = "poor"
-        grade_label = "Combina pouco"
+        grade_label = t("grade_poor", lang=lang)
     return {
         "score": final_score,
         "grade": grade,
         "grade_label": grade_label,
         "preferred_type": preferred,
         "scaling": letters,
-        "scaling_text": format_scaling(armament),
-        "type_label": type_label(str(armament.get("type", ""))),
+        "scaling_text": format_scaling(armament, lang=lang),
+        "type_label": type_label(str(armament.get("type", "")), lang=lang),
     }

@@ -1,7 +1,7 @@
 [project]
 name = "nightreign-armory-overlay"
 version = "0.1.0"
-description = "Overlay nativo de Wayland para ler armas do Nightreign em português"
+description = "Native Wayland overlay that reads Nightreign armaments and shows Nightfarer match"
 requires-python = ">=3.11"
 dependencies = [
     "PyQt6",

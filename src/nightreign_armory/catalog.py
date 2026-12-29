@@ -6,7 +6,8 @@ import unicodedata
 from difflib import SequenceMatcher
 
 from nightreign_armory.gamedata import ensure_catalog
-from nightreign_armory.paths import ARMAMENTS_PATH, CHARACTERS_PATH
+from nightreign_armory.i18n import get_language
+from nightreign_armory.paths import armaments_path, characters_path
 
 
 def normalize(text: str) -> str:
@@ -17,14 +18,16 @@ def normalize(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def load_armaments() -> list[dict]:
-    ensure_catalog()
-    return json.loads(ARMAMENTS_PATH.read_text(encoding="utf-8"))
+def load_armaments(lang: str | None = None) -> list[dict]:
+    lang = lang or get_language()
+    ensure_catalog(lang=lang)
+    return json.loads(armaments_path(lang).read_text(encoding="utf-8"))
 
 
-def load_characters() -> list[dict]:
-    ensure_catalog()
-    return json.loads(CHARACTERS_PATH.read_text(encoding="utf-8"))
+def load_characters(lang: str | None = None) -> list[dict]:
+    lang = lang or get_language()
+    ensure_catalog(lang=lang)
+    return json.loads(characters_path(lang).read_text(encoding="utf-8"))
 
 
 def best_match(text: str, entries: list[dict], key: str = "name", threshold: float = 0.78) -> dict | None:

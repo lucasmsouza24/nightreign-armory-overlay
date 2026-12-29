@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import sys
 import time
-from threading import Event, Thread
+from threading import Event, Lock, Thread
 
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QFont
@@ -23,9 +23,11 @@ from nightreign_armory.capture import (
     place_armory_windows,
 )
 from nightreign_armory.catalog import load_armaments, load_characters, match_character, match_weapon
-from nightreign_armory.ocr import read_character_text, read_weapon_text
+from nightreign_armory.gamedata import ensure_catalog
+from nightreign_armory.i18n import get_language, set_language, t
+from nightreign_armory.ocr import ensure_tessdata, read_character_text, read_weapon_text
 from nightreign_armory.recommend import recommendation
-from nightreign_armory.settings import load_character_id, save_character_id
+from nightreign_armory.settings import load_character_id, load_lang, save_character_id, save_lang
 
 
 class OverlayCanvas(QWidget):
@@ -59,21 +61,22 @@ class OverlayCanvas(QWidget):
 
 
 class ControlPanel(QWidget):
-    def __init__(self, characters: list[dict], on_character, on_toggle, on_quit) -> None:
+    def __init__(self, characters: list[dict], on_character, on_language, on_toggle, on_quit) -> None:
         super().__init__()
         self.setWindowTitle("Nightreign Armory")
         self.setWindowFlags(Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.Tool)
-        self.setFixedSize(340, 210)
+        self.setFixedSize(340, 250)
         layout = QVBoxLayout(self)
 
-        self.status = QLabel("Procurando o Nightreign...")
+        self.status = QLabel(t("searching"))
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
 
         row = QHBoxLayout()
-        row.addWidget(QLabel("Nightfarer"))
+        self.nightfarer_label = QLabel("Nightfarer")
+        row.addWidget(self.nightfarer_label)
         self.character = QComboBox()
-        self.character.addItem("Escolher...", None)
+        self.character.addItem(t("choose"), None)
         for character in characters:
             self.character.addItem(character["name"], character["id"])
         self.character.currentIndexChanged.connect(
@@ -82,18 +85,32 @@ class ControlPanel(QWidget):
         row.addWidget(self.character)
         layout.addLayout(row)
 
+        lang_row = QHBoxLayout()
+        self.language_label = QLabel(t("language"))
+        lang_row.addWidget(self.language_label)
+        self.language = QComboBox()
+        self.language.blockSignals(True)
+        self.language.addItem(t("lang_en"), "en")
+        self.language.addItem(t("lang_pt"), "pt")
+        self.language.blockSignals(False)
+        self.language.currentIndexChanged.connect(
+            lambda index: on_language(self.language.itemData(index))
+        )
+        lang_row.addWidget(self.language)
+        layout.addLayout(lang_row)
+
         buttons = QHBoxLayout()
-        self.toggle = QPushButton("Desligar")
+        self.toggle = QPushButton(t("turn_off"))
         self.toggle.clicked.connect(on_toggle)
-        quit_button = QPushButton("Sair")
-        quit_button.clicked.connect(on_quit)
+        self.quit_button = QPushButton(t("quit"))
+        self.quit_button.clicked.connect(on_quit)
         buttons.addWidget(self.toggle)
-        buttons.addWidget(quit_button)
+        buttons.addWidget(self.quit_button)
         layout.addLayout(buttons)
 
-        hint = QLabel("Abra o inventário e selecione uma arma. Janela sem borda.")
-        hint.setWordWrap(True)
-        layout.addWidget(hint)
+        self.hint = QLabel(t("hint"))
+        self.hint.setWordWrap(True)
+        layout.addWidget(self.hint)
 
     def set_status(self, text: str) -> None:
         self.status.setText(text)
@@ -105,9 +122,36 @@ class ControlPanel(QWidget):
             self.character.setCurrentIndex(index)
             self.character.blockSignals(False)
 
+    def select_language(self, lang: str) -> None:
+        index = self.language.findData(lang)
+        if index >= 0 and self.language.currentIndex() != index:
+            self.language.blockSignals(True)
+            self.language.setCurrentIndex(index)
+            self.language.blockSignals(False)
+
+    def set_characters(self, characters: list[dict], selected_id: int | None) -> None:
+        self.character.blockSignals(True)
+        self.character.clear()
+        self.character.addItem(t("choose"), None)
+        for character in characters:
+            self.character.addItem(character["name"], character["id"])
+        self.character.blockSignals(False)
+        if selected_id is not None:
+            self.select_character(selected_id)
+
+    def apply_language(self, enabled: bool) -> None:
+        self.language_label.setText(t("language"))
+        self.hint.setText(t("hint"))
+        self.toggle.setText(t("turn_off") if enabled else t("turn_on"))
+        self.quit_button.setText(t("quit"))
+        choose_index = self.character.findData(None)
+        if choose_index >= 0:
+            self.character.setItemText(choose_index, t("choose"))
+
 
 class ArmoryApp:
     def __init__(self) -> None:
+        self.lock = Lock()
         self.characters = load_characters()
         self.armaments = load_armaments()
         self.character_by_id = {character["id"]: character for character in self.characters}
@@ -115,13 +159,14 @@ class ArmoryApp:
         self.enabled = True
         self.stop_event = Event()
         self.latest_text = ""
-        self.latest_status = "Procurando o Nightreign..."
+        self.latest_status = t("searching")
         self.game_geom = (1600, 0, 1920, 1080)
 
         self.canvas = OverlayCanvas()
         self.panel = ControlPanel(
             self.characters,
             on_character=self.set_character,
+            on_language=self.change_language,
             on_toggle=self.toggle,
             on_quit=self.quit,
         )
@@ -134,6 +179,7 @@ class ArmoryApp:
         saved_id = load_character_id()
         if saved_id in self.character_by_id:
             self.selected_id = saved_id
+        self.panel.select_language(get_language())
 
     def set_character(self, character_id: int | None) -> None:
         if character_id is None and self.selected_id is not None:
@@ -142,9 +188,28 @@ class ArmoryApp:
         self.selected_id = character_id
         save_character_id(character_id)
 
+    def change_language(self, lang: str | None) -> None:
+        if lang not in {"en", "pt"} or lang == get_language():
+            return
+        self.panel.set_status(t("preparing", language=t(f"lang_{lang}")))
+        QApplication.processEvents()
+        with self.lock:
+            set_language(lang)
+            save_lang(lang)
+            ensure_tessdata(lang)
+            ensure_catalog(lang=lang)
+            self.characters = load_characters(lang)
+            self.armaments = load_armaments(lang)
+            self.character_by_id = {character["id"]: character for character in self.characters}
+            self.latest_text = ""
+            self.latest_status = t("searching")
+        self.panel.set_characters(self.characters, self.selected_id)
+        self.panel.apply_language(self.enabled)
+        self.panel.select_language(lang)
+
     def toggle(self) -> None:
         self.enabled = not self.enabled
-        self.panel.toggle.setText("Desligar" if self.enabled else "Ligar")
+        self.panel.toggle.setText(t("turn_off") if self.enabled else t("turn_on"))
         if not self.enabled:
             self.canvas.set_text("")
 
@@ -175,7 +240,7 @@ class ArmoryApp:
             try:
                 window = self.last_window or find_game_window()
                 if window is None:
-                    self.latest_status = "Nightreign não está aberto."
+                    self.latest_status = t("not_running")
                     self.latest_text = ""
                     self.stop_event.wait(0.8)
                     continue
@@ -186,7 +251,7 @@ class ArmoryApp:
                     place_armory_windows(window)
                     self.last_place = now
                 if not self.enabled:
-                    self.latest_status = "Overlay desligado."
+                    self.latest_status = t("overlay_off")
                     self.stop_event.wait(0.4)
                     continue
                 try:
@@ -194,17 +259,24 @@ class ArmoryApp:
                 except Exception:
                     self.last_window = None
                     raise
-                if self.selected_id is None:
-                    detected = match_character(read_character_text(image), self.characters)
+                with self.lock:
+                    lang = get_language()
+                    characters = self.characters
+                    armaments = self.armaments
+                    selected_id = self.selected_id
+                    character_by_id = self.character_by_id
+                if selected_id is None:
+                    detected = match_character(read_character_text(image, lang=lang), characters)
                     if detected:
                         self.selected_id = detected["id"]
                         save_character_id(self.selected_id)
-                ocr_text = read_weapon_text(image)
-                weapon = match_weapon(ocr_text, self.armaments)
-                character = self.character_by_id.get(self.selected_id) if self.selected_id else None
+                        selected_id = detected["id"]
+                ocr_text = read_weapon_text(image, lang=lang)
+                weapon = match_weapon(ocr_text, armaments)
+                character = character_by_id.get(selected_id) if selected_id else None
                 if weapon and character:
-                    rec = recommendation(character, weapon)
-                    preferred = "  tipo preferido" if rec["preferred_type"] else ""
+                    rec = recommendation(character, weapon, lang=lang)
+                    preferred = t("preferred_type", lang=lang) if rec["preferred_type"] else ""
                     self.latest_text = (
                         f"{weapon['name']}\n"
                         f"{rec['type_label']}{preferred}\n"
@@ -213,17 +285,19 @@ class ArmoryApp:
                     )
                     self.latest_status = f"{character['name']}: {weapon['name']}"
                 elif weapon:
-                    self.latest_text = f"{weapon['name']}\nEscolha o Nightfarer"
-                    self.latest_status = "Arma lida. Escolha o personagem."
+                    self.latest_text = f"{weapon['name']}\n{t('choose_nightfarer', lang=lang)}"
+                    self.latest_status = t("weapon_read", lang=lang)
                 else:
                     self.latest_text = ""
-                    self.latest_status = "Inventário sem arma reconhecida."
+                    self.latest_status = t("no_weapon", lang=lang)
             except Exception as exc:
-                self.latest_status = f"Erro: {exc}"
+                self.latest_status = t("error", detail=str(exc))
             self.stop_event.wait(0.45)
 
 
-def run(character_name: str | None = None) -> int:
+def run(character_name: str | None = None, lang: str | None = None) -> int:
+    resolved = set_language(lang or load_lang() or "en")
+    save_lang(resolved)
     app = QApplication(sys.argv)
     armory = ArmoryApp()
     if character_name:

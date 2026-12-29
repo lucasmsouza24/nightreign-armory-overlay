@@ -10,6 +10,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from nightreign_armory.i18n import t
 from nightreign_armory.paths import KWIN_RULES_PATH
 
 GAME_CLASS = "steam_app_2622380"
@@ -242,7 +243,7 @@ def capture_window(uuid: str) -> Image.Image:
 def capture_game() -> tuple[GameWindow, Image.Image]:
     window = find_game_window()
     if window is None:
-        raise RuntimeError("Janela do Nightreign não encontrada.")
+        raise RuntimeError(t("game_window_missing"))
     return window, capture_window(window.uuid)
 
 

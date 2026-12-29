@@ -8,22 +8,28 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
+from nightreign_armory.i18n import get_language, ocr_lang
 from nightreign_armory.paths import TESSDATA_DIR
 
-# Região do nome da arma no inventário, relativa à janela 16:9.
-# Um pouco mais alta que uma linha só, para pegar tipo + nome.
+# Weapon name region in the inventory, relative to a 16:9 window.
+# Slightly taller than a single line so type + name both fit.
 NAME_BOX = (0.250, 0.360, 0.360, 0.720)
 CHARACTER_BOX = (0.035, 0.095, 0.028, 0.170)
-TESSDATA_URL = "https://github.com/tesseract-ocr/tessdata/raw/main/por.traineddata"
+TESSDATA_URL = "https://github.com/tesseract-ocr/tessdata/raw/main/{name}"
 
 
-def ensure_tessdata() -> Path:
-    trained = TESSDATA_DIR / "por.traineddata"
+def traineddata_name(lang: str | None = None) -> str:
+    return f"{ocr_lang(lang)}.traineddata"
+
+
+def ensure_tessdata(lang: str | None = None) -> Path:
+    lang = lang or get_language()
+    trained = TESSDATA_DIR / traineddata_name(lang)
     if trained.exists() and trained.stat().st_size > 0:
         return trained
     TESSDATA_DIR.mkdir(parents=True, exist_ok=True)
     tmp_path = trained.with_suffix(".download")
-    urllib.request.urlretrieve(TESSDATA_URL, tmp_path)
+    urllib.request.urlretrieve(TESSDATA_URL.format(name=trained.name), tmp_path)
     tmp_path.replace(trained)
     return trained
 
@@ -49,9 +55,10 @@ def preprocess(image: Image.Image) -> Image.Image:
     return gray.point(lambda pixel: 255 if pixel > 140 else 0)
 
 
-def run_tesseract(image: Image.Image, psm: int = 6) -> str:
+def run_tesseract(image: Image.Image, psm: int = 6, lang: str | None = None) -> str:
+    lang = lang or get_language()
     tessdata = TESSDATA_DIR
-    ensure_tessdata()
+    ensure_tessdata(lang)
     with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as handle:
         temp_path = Path(handle.name)
     try:
@@ -64,7 +71,7 @@ def run_tesseract(image: Image.Image, psm: int = 6) -> str:
                 str(temp_path),
                 "stdout",
                 "-l",
-                "por",
+                ocr_lang(lang),
                 "--psm",
                 str(psm),
             ],
@@ -78,9 +85,9 @@ def run_tesseract(image: Image.Image, psm: int = 6) -> str:
         temp_path.unlink(missing_ok=True)
 
 
-def read_weapon_text(image: Image.Image) -> str:
-    return run_tesseract(crop_rel(image, NAME_BOX), psm=6)
+def read_weapon_text(image: Image.Image, lang: str | None = None) -> str:
+    return run_tesseract(crop_rel(image, NAME_BOX), psm=6, lang=lang)
 
 
-def read_character_text(image: Image.Image) -> str:
-    return run_tesseract(crop_rel(image, CHARACTER_BOX), psm=7)
+def read_character_text(image: Image.Image, lang: str | None = None) -> str:
+    return run_tesseract(crop_rel(image, CHARACTER_BOX), psm=7, lang=lang)

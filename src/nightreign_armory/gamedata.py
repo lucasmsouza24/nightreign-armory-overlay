@@ -16,13 +16,15 @@ from pathlib import Path
 
 import zstandard
 
+from nightreign_armory.i18n import game_msg_lang, get_language, starter_greatsword
 from nightreign_armory.paths import (
-    ARMAMENTS_PATH,
     CACHE_DIR,
-    CATALOG_META_PATH,
-    CHARACTERS_PATH,
     OODLE_HELPER_PATH,
     PARAMDEX_DIR,
+    armaments_path,
+    catalog_dir,
+    catalog_meta_path,
+    characters_path,
 )
 
 try:
@@ -44,12 +46,18 @@ PARAMDEX_FILES = (
     "HeroMenuParam.xml",
     "CharaInitParam.xml",
 )
-MSG_PATHS = (
-    "/msg/porbr/item.msgbnd.dcx",
-    "/msg/porbr/item_dlc01.msgbnd.dcx",
-    "/msg/porbr/menu.msgbnd.dcx",
-    "/msg/porbr/menu_dlc01.msgbnd.dcx",
-)
+
+
+def msg_paths(lang: str | None = None) -> tuple[str, ...]:
+    code = game_msg_lang(lang)
+    return (
+        f"/msg/{code}/item.msgbnd.dcx",
+        f"/msg/{code}/item_dlc01.msgbnd.dcx",
+        f"/msg/{code}/menu.msgbnd.dcx",
+        f"/msg/{code}/menu_dlc01.msgbnd.dcx",
+    )
+
+
 ARCHIVE_KEYS = {
     "data0": """-----BEGIN RSA PUBLIC KEY-----
 MIIBDAKCAQEAz8F9U1V9hgKs40gdzl1ZOf3IBirf6xUEzXtDd6oSEBE6XiYocvAB
@@ -134,8 +142,8 @@ WEP_TYPE_NAMES = {
     87: "Torch",
 }
 SKIP_PREFERRED_TYPES = {"Small Shield", "Medium Shield"}
-# Conversão explícita dos atributos de nível 15 do HeroStatusParam para as letras
-# usadas na recomendação. Os cortes seguem o intervalo de cada atributo no elenco.
+# Explicit conversion of HeroStatusParam level-15 stats into recommendation letters.
+# The cuts follow each stat's range across the Nightfarer roster.
 NIGHTFARER_LETTER_CUTS = {
     "STR": ((60, "S"), (45, "A"), (35, "B"), (18, "C"), (11, "D")),
     "DEX": ((60, "S"), (45, "A"), (35, "B"), (18, "C"), (12, "D")),
@@ -225,38 +233,48 @@ def find_game_dir() -> Path:
         if (resolved / "regulation.bin").is_file() and (resolved / "oo2core_9_win64.dll").is_file():
             return resolved
     raise GameDataError(
-        "Instalação do Nightreign não encontrada. Defina NIGHTREIGN_GAME_DIR para a pasta Game."
+        "Nightreign installation not found. Set NIGHTREIGN_GAME_DIR to the Game folder."
     )
 
 
-def catalog_is_current(game_dir: Path | None = None) -> bool:
-    if not (ARMAMENTS_PATH.exists() and CHARACTERS_PATH.exists() and CATALOG_META_PATH.exists()):
+def catalog_is_current(game_dir: Path | None = None, lang: str | None = None) -> bool:
+    lang = lang or get_language()
+    armaments = armaments_path(lang)
+    characters = characters_path(lang)
+    meta_path = catalog_meta_path(lang)
+    if not (armaments.exists() and characters.exists() and meta_path.exists()):
         return False
     try:
-        meta = json.loads(CATALOG_META_PATH.read_text(encoding="utf-8"))
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
         game_dir = game_dir or find_game_dir()
-        return meta.get("regulationSha256") == sha256_file(game_dir / "regulation.bin")
+        return (
+            meta.get("regulationSha256") == sha256_file(game_dir / "regulation.bin")
+            and meta.get("lang") == lang
+        )
     except (OSError, GameDataError, json.JSONDecodeError):
         return False
 
 
-def ensure_catalog(rebuild: bool = False) -> None:
+def ensure_catalog(rebuild: bool = False, lang: str | None = None) -> None:
+    lang = lang or get_language()
     game_dir = find_game_dir()
-    if not rebuild and catalog_is_current(game_dir):
+    if not rebuild and catalog_is_current(game_dir, lang):
         return
-    build_catalog(game_dir)
+    build_catalog(game_dir, lang)
 
 
-def build_catalog(game_dir: Path | None = None) -> None:
+def build_catalog(game_dir: Path | None = None, lang: str | None = None) -> None:
+    lang = lang or get_language()
     game_dir = game_dir or find_game_dir()
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    catalog_dir(lang).mkdir(parents=True, exist_ok=True)
     defs = load_paramdefs()
     regulation_path = game_dir / "regulation.bin"
     regulation_hash = sha256_file(regulation_path)
     params = read_regulation_params(regulation_path)
     archives = Archives(game_dir)
-    weapon_names = load_weapon_names(archives)
-    hero_names = load_hero_names(archives)
+    weapon_names = load_weapon_names(archives, lang)
+    hero_names = load_hero_names(archives, lang)
     weapons = parse_param(params["EquipParamWeapon.param"], defs["EquipParamWeapon.xml"])
     heroes = parse_param(params["HeroParam.param"], defs["HeroParam.xml"])
     statuses = parse_param(params["HeroStatusParam.param"], defs["HeroStatusParam.xml"])
@@ -309,18 +327,21 @@ def build_catalog(game_dir: Path | None = None) -> None:
             }
         )
 
-    if not any(item["name"] == "Espada Grande do Selvagem" for item in armaments):
-        raise GameDataError("A extração local não encontrou a Espada Grande do Selvagem.")
+    expected = starter_greatsword(lang)
+    if not any(item["name"] == expected for item in armaments):
+        raise GameDataError(f"Local extraction did not find {expected}.")
     if len(characters) < 8:
-        raise GameDataError("A extração local não encontrou os Nightfarers em português.")
+        raise GameDataError("Local extraction did not find the Nightfarers.")
 
-    ARMAMENTS_PATH.write_text(json.dumps(armaments, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    CHARACTERS_PATH.write_text(json.dumps(characters, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    CATALOG_META_PATH.write_text(
+    armaments_path(lang).write_text(json.dumps(armaments, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    characters_path(lang).write_text(json.dumps(characters, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    catalog_meta_path(lang).write_text(
         json.dumps(
             {
                 "regulationSha256": regulation_hash,
                 "gameDir": str(game_dir),
+                "lang": lang,
+                "gameMsgLang": game_msg_lang(lang),
                 "armaments": len(armaments),
                 "characters": len(characters),
             },
@@ -335,7 +356,7 @@ def build_catalog(game_dir: Path | None = None) -> None:
 def _level15_status(status_by_id: dict[int, dict], base_id: int) -> dict:
     anchors = [status_by_id[base_id + offset] for offset in range(4) if base_id + offset in status_by_id]
     if not anchors:
-        raise GameDataError(f"HeroStatusParam sem linhas para {base_id}")
+        raise GameDataError(f"HeroStatusParam has no rows for {base_id}")
     return max(anchors, key=lambda row: int(row["totalLevel"]))
 
 
@@ -381,7 +402,7 @@ def parse_paramdef(path: Path) -> list[DefField]:
     for node in root.find("Fields"):
         match = DEF_OUTER.match(node.attrib["Def"])
         if match is None:
-            raise GameDataError(f"Campo inválido em {path.name}: {node.attrib['Def']}")
+            raise GameDataError(f"Invalid field in {path.name}: {node.attrib['Def']}")
         field = DefField(match.group("type").strip(), match.group("name").strip())
         bit = DEF_BIT.match(field.name)
         array = DEF_ARRAY.match(field.name)
@@ -413,7 +434,7 @@ def read_regulation_params(path: Path) -> dict[str, bytes]:
             found[stem] = entry["data"]
     missing = wanted - found.keys()
     if missing:
-        raise GameDataError(f"regulation.bin sem tabelas: {', '.join(sorted(missing))}")
+        raise GameDataError(f"regulation.bin is missing tables: {', '.join(sorted(missing))}")
     return found
 
 
@@ -441,20 +462,20 @@ def dcx_decompress(data: bytes, oodle: "OodleDecompressor | None") -> bytes:
         out = zlib.decompress(payload)
     elif fmt == b"KRAK":
         if oodle is None:
-            raise GameDataError("Arquivo KRAK precisa do Oodle da instalação do jogo.")
+            raise GameDataError("KRAK files need the Oodle library from the game installation.")
         out = oodle.decompress(payload, uncompressed)
     else:
-        raise GameDataError(f"Compressão DCX não suportada: {fmt!r}")
+        raise GameDataError(f"Unsupported DCX compression: {fmt!r}")
     if len(out) != uncompressed:
-        raise GameDataError("DCX descompactado com tamanho inesperado.")
+        raise GameDataError("DCX decompressed to an unexpected size.")
     return out
 
 
 def read_bnd4(buf: bytes, oodle: "OodleDecompressor | None") -> list[dict]:
     if buf[:4] != b"BND4":
-        raise GameDataError("Arquivo não é BND4.")
+        raise GameDataError("File is not BND4.")
     if buf[9] != 0:
-        raise GameDataError("BND4 big-endian não suportado.")
+        raise GameDataError("Big-endian BND4 is not supported.")
     file_count = struct.unpack_from("<i", buf, 0x0C)[0]
     file_header_size = struct.unpack_from("<q", buf, 0x20)[0]
     unicode = buf[0x30] != 0
@@ -488,7 +509,7 @@ def read_bnd4(buf: bytes, oodle: "OodleDecompressor | None") -> list[dict]:
             pos += 4
             name = _cstr_utf16(buf, name_off) if unicode else buf[name_off : buf.index(b"\0", name_off)].decode("shift_jis")
         if pos - start != file_header_size:
-            raise GameDataError("Cabeçalho BND4 com tamanho inesperado.")
+            raise GameDataError("Unexpected BND4 header size.")
         data = buf[data_off : data_off + compressed_size]
         if flags & 0x01 or data[:4] == b"DCX\0":
             data = dcx_decompress(data, oodle)
@@ -498,7 +519,7 @@ def read_bnd4(buf: bytes, oodle: "OodleDecompressor | None") -> list[dict]:
 
 def parse_param(buf: bytes, fields: list[DefField]) -> list[dict]:
     if buf[0x2C] == 0xFF:
-        raise GameDataError("PARAM big-endian não suportado.")
+        raise GameDataError("Big-endian PARAM is not supported.")
     flags = buf[0x2D]
     row_count = struct.unpack_from("<H", buf, 0x0A)[0]
     long_offsets = bool(flags & 4)
@@ -562,7 +583,7 @@ def read_cells(buf: bytes, offset: int, fields: list[DefField]) -> dict:
                 values[field.name] = value
                 continue
         else:
-            raise GameDataError(f"Tipo de campo não suportado: {field.type}")
+            raise GameDataError(f"Unsupported field type: {field.type}")
         bit_off = -1
     return values
 
@@ -607,11 +628,11 @@ class OodleDecompressor:
     def __init__(self, game_dir: Path) -> None:
         self.dll = game_dir / "oo2core_9_win64.dll"
         if not self.dll.exists():
-            raise GameDataError("oo2core_9_win64.dll não está na pasta Game.")
+            raise GameDataError("oo2core_9_win64.dll is not in the Game folder.")
         self.helper = ensure_oodle_helper()
         self.wine = shutil.which("wine") or shutil.which("wine64")
         if not self.wine:
-            raise GameDataError("Wine é necessário para carregar a DLL Oodle do jogo.")
+            raise GameDataError("Wine is required to load the game's Oodle DLL.")
 
     def decompress(self, payload: bytes, uncompressed: int) -> bytes:
         with tempfile.TemporaryDirectory() as tmp:
@@ -629,7 +650,7 @@ class OodleDecompressor:
             result = subprocess.run(command, capture_output=True, text=True)
             if result.returncode != 0 or not dst.exists():
                 detail = (result.stderr or result.stdout).strip()
-                raise GameDataError(f"Falha ao descompactar com o Oodle do jogo. {detail}")
+                raise GameDataError(f"Failed to decompress with the game's Oodle library. {detail}")
             return dst.read_bytes()
 
 
@@ -642,7 +663,7 @@ def ensure_oodle_helper() -> Path:
     kernel32 = _find_wine_kernel32()
     if not clang or not lld or kernel32 is None:
         raise GameDataError(
-            "Para ler os textos do jogo é preciso clang, lld-link e as bibliotecas Win32 do Wine."
+            "Reading game text requires clang, lld-link, and Wine's Win32 libraries."
         )
     with tempfile.TemporaryDirectory() as tmp:
         obj = Path(tmp) / "oodledec.obj"
@@ -659,7 +680,7 @@ def ensure_oodle_helper() -> Path:
         ]
         compiled = subprocess.run(compile_cmd, capture_output=True, text=True)
         if compiled.returncode != 0:
-            raise GameDataError(compiled.stderr.strip() or "Falha ao compilar o leitor Oodle.")
+            raise GameDataError(compiled.stderr.strip() or "Failed to compile the Oodle helper.")
         linked = subprocess.run(
             [
                 lld,
@@ -674,14 +695,14 @@ def ensure_oodle_helper() -> Path:
             text=True,
         )
         if linked.returncode != 0 or not OODLE_HELPER_PATH.exists():
-            raise GameDataError(linked.stderr.strip() or "Falha ao gerar o leitor Oodle.")
+            raise GameDataError(linked.stderr.strip() or "Failed to build the Oodle helper.")
     return OODLE_HELPER_PATH
 
 
-def load_weapon_names(archives: Archives) -> dict[int, str]:
+def load_weapon_names(archives: Archives, lang: str | None = None) -> dict[int, str]:
     oodle = OodleDecompressor(archives.game_dir)
     names: dict[int, str] = {}
-    for path in MSG_PATHS:
+    for path in msg_paths(lang):
         if "item" not in path or not archives.has(path):
             continue
         binder = dcx_decompress(archives.read(path), oodle)
@@ -692,10 +713,10 @@ def load_weapon_names(archives: Archives) -> dict[int, str]:
     return {key: value for key, value in names.items() if value}
 
 
-def load_hero_names(archives: Archives) -> dict[int, str]:
+def load_hero_names(archives: Archives, lang: str | None = None) -> dict[int, str]:
     oodle = OodleDecompressor(archives.game_dir)
     names: dict[int, str] = {}
-    for path in MSG_PATHS:
+    for path in msg_paths(lang):
         if "menu" not in path or not archives.has(path):
             continue
         binder = dcx_decompress(archives.read(path), oodle)
@@ -711,7 +732,7 @@ def load_hero_names(archives: Archives) -> dict[int, str]:
 
 def read_fmg(buf: bytes) -> dict[int, str]:
     if buf[1] != 0:
-        raise GameDataError("FMG big-endian não suportado.")
+        raise GameDataError("Big-endian FMG is not supported.")
     wide = buf[2] == 2
     unicode = buf[8] != 0
     group_count = struct.unpack_from("<i", buf, 0x0C)[0]
@@ -757,9 +778,9 @@ def _rsa_decrypt_bhd(encrypted: bytes, key: RSA.RsaKey) -> bytes:
 
 def _read_bhd5(data: bytes, archive: str) -> dict[int, ArchiveEntry]:
     if data[:4] != b"BHD5":
-        raise GameDataError(f"{archive}.bhd descriptografado não é BHD5.")
+        raise GameDataError(f"{archive}.bhd is not BHD5 after decryption.")
     if data[4] != 0xFF:
-        raise GameDataError(f"{archive}.bhd big-endian não suportado.")
+        raise GameDataError(f"Big-endian {archive}.bhd is not supported.")
     bucket_count, buckets_off = struct.unpack_from("<ii", data, 16)
     entries: dict[int, ArchiveEntry] = {}
     for bucket in range(bucket_count):

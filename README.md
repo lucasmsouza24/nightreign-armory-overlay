@@ -1,61 +1,71 @@
 # Nightreign Armory Overlay
 
-Overlay nativo de Linux/Wayland para Elden Ring: Nightreign. Ele captura a janela do jogo pelo KWin, lê o nome da arma no inventário em português e mostra o scaling e se a arma combina com o Nightfarer.
+Native Linux/Wayland overlay for Elden Ring: Nightreign. It captures the game window through KWin, reads the selected inventory weapon name, and shows scaling plus whether the weapon matches the current Nightfarer.
 
-O app não injeta no jogo e não escreve na pasta do Nightreign. A leitura de `regulation.bin`, dos arquivos `data*.bhd`/`data*.bdt` e da DLL Oodle do jogo é só leitura.
+The app does not inject into the game and does not write to the Nightreign folder. Reads of `regulation.bin`, `data*.bhd`/`data*.bdt`, and the game's Oodle DLL are read-only.
 
-Este projeto não é oficial e não é afiliado à FromSoftware nem à Bandai Namco. O repositório contém código, testes e documentação. Nomes, IDs e scalings saem da instalação local de quem joga.
+This project is unofficial and is not affiliated with FromSoftware or Bandai Namco. The repository contains code, tests, and documentation. Names, IDs, and scaling values come from the player's local installation.
 
-## Requisitos
+Portuguese documentation: [README.pt-BR.md](README.pt-BR.md).
 
-- KDE Plasma em Wayland
-- Nightreign em **janela sem borda**, 1920x1080
-- Jogo em português
+## Requirements
+
+- KDE Plasma on Wayland
+- Nightreign in **borderless windowed** mode, 1920x1080
+- Game language matching the overlay language: English by default, Portuguese if selected
 - Tesseract OCR
-- Wine, para carregar `Game/oo2core_9_win64.dll`
-- clang e lld, para gerar o leitor Oodle local
+- Wine, to load `Game/oo2core_9_win64.dll`
+- clang and lld, to build the local Oodle helper
 - Python 3.11+, PyQt6, Pillow, numpy, pycryptodome, zstandard
 
-Na v1 o overlay precisa da janela sem borda para o KWin deixar o ícone visível em cima do jogo. Item no chão, baú e loja ficam de fora.
+In v1 the overlay needs a borderless window so KWin can keep it visible above the game. Ground items, chests, and shops are out of scope.
 
-## Como abrir
+## Launch
 
 ```bash
-PYTHONPATH=src python3 -m nightreign_armory --character Selvagem
+PYTHONPATH=src python3 -m nightreign_armory --character Wylder
 ```
 
-Na primeira execução o app:
+English is the default. To use Portuguese for the UI, OCR, and game names:
 
-- localiza a instalação Steam do Nightreign
-- gera `~/.cache/nightreign-armory-overlay/armaments.json` e `characters.json`
-- baixa `por.traineddata` do Tesseract para `~/.cache/nightreign-armory-overlay/tessdata/`
+```bash
+PYTHONPATH=src python3 -m nightreign_armory --lang pt --character Selvagem
+```
 
-Se o jogo atualizar, o catálogo é gerado de novo. Para forçar:
+The language can also be changed in the overlay panel. The choice is saved in `~/.config/nightreign-armory.json`.
+
+On first run the app:
+
+- finds the Steam installation of Nightreign
+- builds `~/.cache/nightreign-armory-overlay/<lang>/armaments.json` and `characters.json`
+- downloads the matching Tesseract trained data (`eng.traineddata` or `por.traineddata`) into `~/.cache/nightreign-armory-overlay/tessdata/`
+
+If the game updates, the catalog is rebuilt. To force a rebuild:
 
 ```bash
 PYTHONPATH=src python3 -m nightreign_armory --rebuild-catalog
 ```
 
-Prova de captura, sem o overlay:
+Capture proof, without the overlay:
 
 ```bash
 PYTHONPATH=src python3 -m nightreign_armory --capture-proof /tmp/nightreign-armory-proof.png
 ```
 
-1. Abra o Nightreign pela Steam.
-2. Abra o overlay.
-3. Escolha o Nightfarer no painel. A escolha fica salva para a próxima abertura.
-4. Abra o inventário e selecione uma arma.
+1. Open Nightreign from Steam.
+2. Open the overlay.
+3. Choose the Nightfarer in the panel. The choice is saved for the next launch.
+4. Open the inventory and select a weapon.
 
-O overlay grava regras de janela em `~/.config/kwinrulesrc` para ficar acima do jogo.
+The overlay writes window rules to `~/.config/kwinrulesrc` so it stays above the game.
 
-## O que aparece
+## What it shows
 
-- Nome lido da arma
-- Tipo
-- Scaling: For, Des, Int, Fé, Arc
-- Marca de combinação com o personagem
+- Weapon name read from the inventory
+- Weapon type
+- Scaling: STR, DEX, INT, FAI, ARC
+- Match grade for the selected Nightfarer
 
-## Licença
+## License
 
-O código deste repositório está sob a licença MIT. O arquivo `por.traineddata` vem do Tesseract e segue a Apache 2.0; veja `NOTICE`.
+The code in this repository is MIT licensed. Tesseract trained data is downloaded at runtime and follows Apache 2.0; see `NOTICE`.
