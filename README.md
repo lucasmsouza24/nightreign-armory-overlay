@@ -19,7 +19,15 @@ In v1 the overlay needs a borderless window so KWin can keep it visible above th
 
 ## Install
 
+Download the files from the [latest GitHub release](https://github.com/lucasmsouza24/nightreign-armory-overlay/releases/latest).
+
 ### Arch / CachyOS package
+
+Install the package from the release:
+
+```bash
+sudo pacman -U nightreign-armory-overlay-*.pkg.tar.zst
+```
 
 From a clone of this repository:
 
@@ -28,15 +36,11 @@ cd packaging/arch
 makepkg -si
 ```
 
-Or install a built package:
-
-```bash
-sudo pacman -U nightreign-armory-overlay-*.pkg.tar.zst
-```
-
 `pacman` installs Wine, Tesseract, and the Python libraries. After that, open **Nightreign Armory Overlay** from the Plasma menu.
 
 ### AppImage
+
+Download `NightreignArmoryOverlay-x86_64.AppImage` from the release, then:
 
 ```bash
 chmod +x NightreignArmoryOverlay-x86_64.AppImage && ./NightreignArmoryOverlay-x86_64.AppImage
