@@ -127,10 +127,18 @@ O catálogo local e os dados de OCR ficam em `~/.cache/nightreign-armory-overlay
 - `packaging/`: pacote Arch, AppImage e build do leitor Oodle
 - `pyproject.toml`, `.python-version`, `uv.lock`: ambiente e dependências
 
+## Regras de desenvolvimento
+
+- Use boas práticas de programação: funções pequenas, erros claros e os módulos que já existem.
+- Proteja a segurança e a privacidade de quem usa o app. Leia o jogo; não escreva nele, não injete e não colete dado extra.
+- Considere a performance em execução. Extração de catálogo e downloads ficam fora do loop do overlay.
+- Documente cada funcionalidade implementada nos README e guias em inglês e português.
+- Para cada funcionalidade ou correção, adicione testes dos cenários principais, mantenha os testes anteriores passando e preserve uma cobertura decente. Rode `uv run pytest` e `uv run coverage report -m`.
+
 ## Antes de abrir um pull request
 
 1. Mantenha o Nightreign vanilla. Não adicione escrita na pasta do jogo, injeção ou mods.
-2. Rode `uv run pytest`.
-3. Se alterar matching, scaling, OCR, catálogo ou primeira abertura, adicione ou atualize testes.
-4. Mantenha o texto para o usuário em inglês no `README.md` e em português no `README.pt-BR.md`.
+2. Rode `uv run pytest` e confira a cobertura.
+3. Adicione ou atualize testes do comportamento novo e dos casos de falha que podem quebrá-lo.
+4. Atualize `README.md`, `README.pt-BR.md` e estes guias quando o comportamento ou a instalação mudarem.
 5. Não faça commit de `.venv/`, JSON de catálogo extraído do jogo ou `oodledec.exe`.

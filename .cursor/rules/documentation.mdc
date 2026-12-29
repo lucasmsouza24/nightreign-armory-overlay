@@ -1,0 +1,22 @@
+---
+description: Document implemented features for users and contributors
+alwaysApply: true
+---
+
+# Documentation
+
+- Document every user-facing feature in `README.md` and `README.pt-BR.md`.
+- Document setup, commands, env vars, and contributor workflow in `CONTRIBUTING.md` and `CONTRIBUTING.pt-BR.md`.
+- Keep English as the repository default. Portuguese docs must stay in sync with the English ones.
+- Describe behavior, limits, and first-run effects: cache paths, language, borderless requirement, and what the overlay does not read.
+- Update docs in the same change as the code. Do not leave a new flag, path, or requirement undocumented.
+- Prefer short command examples that match the current uv workflow: `uv sync`, `uv run pytest`, `uv run nightreign-armory`.
+
+Bad: "Run the app somehow after installing stuff."
+
+Good:
+
+```bash
+uv sync
+uv run nightreign-armory --lang pt --character Selvagem
+```

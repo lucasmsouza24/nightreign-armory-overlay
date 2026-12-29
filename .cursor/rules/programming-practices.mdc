@@ -1,0 +1,26 @@
+---
+description: Always use sound programming practices in this project
+alwaysApply: true
+---
+
+# Programming practices
+
+- Prefer small functions with one job, clear names, and explicit errors over hidden side effects.
+- Keep UI, capture, OCR, catalog, and recommendation logic in their current modules. Do not mix KWin, Tesseract, and game-file parsing in the same function.
+- Reuse existing helpers (`runtime`, `paths`, `i18n`, `settings`) instead of duplicating discovery, language, or config logic.
+- Match the current style: type hints, `pathlib`, and English identifiers, comments, and commit-facing docs.
+- Handle expected failures with the project's error types (`GameDataError`, translated `RuntimeError`) and a message the overlay can show.
+- Do not leave dead code, unused imports, or temporary debug prints in the tree.
+
+```python
+# BAD
+def load():
+    data = open(path).read()
+    return eval(data)
+
+# GOOD
+def load_armaments(lang: str | None = None) -> list[dict]:
+    lang = lang or get_language()
+    ensure_catalog(lang=lang)
+    return json.loads(armaments_path(lang).read_text(encoding="utf-8"))
+```

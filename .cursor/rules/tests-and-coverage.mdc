@@ -1,0 +1,21 @@
+---
+description: Require tests and decent coverage for every feature
+alwaysApply: true
+---
+
+# Tests and coverage
+
+- For each implemented feature or bug fix, add tests for the main success path, the main failure path, and the edge cases that can break matching, OCR, catalog, settings, or startup.
+- Keep previous features covered. Run `uv run pytest` before considering the work done.
+- Aim to keep total coverage at or above the current baseline (about 64%). Do not drop coverage without a documented reason.
+- Prefer unit tests with fixtures and monkeypatch. Mock Tesseract, Wine, KWin, and network. Do not require a live game except for the existing optional extract tests.
+- Cover both languages when the change touches UI text, catalog names, OCR language, or labels.
+- After adding tests, run:
+
+```bash
+uv run pytest
+uv run coverage run -m pytest
+uv run coverage report -m
+```
+
+- A feature is not done if the new path has no test, an old test fails, or coverage falls without explanation.

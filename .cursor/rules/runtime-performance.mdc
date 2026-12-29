@@ -1,0 +1,25 @@
+---
+description: Keep overlay runtime performance acceptable
+alwaysApply: true
+---
+
+# Runtime performance
+
+- The overlay loop captures, OCRs, and matches on a short interval. Do not add work that blocks that loop.
+- Keep catalog extraction, tessdata download, and helper setup on first launch or language change, not on every frame.
+- Reuse loaded catalogs and the last game window when still valid. Do not rebuild JSON or rediscover Steam on every tick.
+- Avoid extra screenshots, full-window OCR, or unbounded image copies. Crop the inventory boxes already defined in `ocr.py`.
+- Do not add sleeps, busy waits, or synchronous network calls on the UI thread.
+- If a change can slow capture or OCR, measure it or keep the old path as the default.
+
+```python
+# BAD
+while True:
+    ensure_catalog(rebuild=True)
+    image = capture_game()
+
+# GOOD
+window = last_window or find_game_window()
+image = capture_window(window.uuid)
+weapon = match_weapon(read_weapon_text(image, lang=lang), armaments)
+```

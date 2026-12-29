@@ -1,0 +1,22 @@
+---
+description: Protect end-user security and privacy
+alwaysApply: true
+---
+
+# Security and privacy
+
+- Keep Nightreign vanilla. Do not inject, hook, write to the Game folder, or ship mods.
+- Read game files only. Catalog, tessdata, and helper files belong in the user cache, not in `Game/`.
+- Do not commit extracted catalog JSON, screenshots, `oodledec.exe`, tessdata, or secrets.
+- Do not log inventory images, OCR text from a live session, Steam paths with personal data, or config contents unless the user asked for a local debug dump.
+- Tests must use `tmp_path` and monkeypatch `CONFIG_PATH` / `KWIN_RULES_PATH`. Never write the real `~/.config/nightreign-armory.json` or `kwinrulesrc`.
+- Network use is limited to first-run downloads already in the app (tessdata, Paramdex). Do not add telemetry, analytics, or unexpected outbound calls.
+- Treat OCR screenshots as private. Capture only the game window regions the overlay already needs.
+
+```python
+# BAD
+CONFIG_PATH.write_text(...)  # real user config in a test
+
+# GOOD
+monkeypatch.setattr(settings, "CONFIG_PATH", tmp_path / "nightreign-armory.json")
+```
