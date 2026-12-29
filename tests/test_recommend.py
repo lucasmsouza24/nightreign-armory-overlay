@@ -7,7 +7,7 @@ from nightreign_armory.catalog import match_weapon
 from nightreign_armory.gamedata import find_game_dir
 from nightreign_armory.i18n import set_language, starter_greatsword
 from nightreign_armory.paths import armaments_path, characters_path
-from nightreign_armory.recommend import recommendation, scaling_letters
+from nightreign_armory.recommend import recommendation, scaling_letter, scaling_letters
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -45,6 +45,34 @@ def test_portuguese_recommendation_labels():
     assert rec["grade_label"] == "Combina"
     assert rec["type_label"] == "Espada Grande"
     assert rec["scaling_text"].startswith("For ")
+
+
+def test_scaling_letter_cuts_and_empty_values():
+    assert scaling_letter("STR", 0) == "-"
+    assert scaling_letter("STR", 14) == "E"
+    assert scaling_letter("STR", 30) == "C"
+    assert scaling_letter("DEX", 75) == "S"
+    assert scaling_letter("INT", 19) == "E"
+    assert scaling_letter("FAI", 60) == "S"
+    assert scaling_letter("ARC", 9) == "E"
+    assert scaling_letter("ARC", 80) == "S"
+
+
+def test_poor_match_when_weapon_misses_main_stats():
+    weapon = {
+        "name": "Glass Staff",
+        "type": "Glintstone Staff",
+        "STR": 0,
+        "DEX": 0,
+        "INT": 0,
+        "FAI": 0,
+        "ARC": 0,
+    }
+    wylder = next(item for item in load_fixture("characters.json") if item["name"] == "Wylder")
+    rec = recommendation(wylder, weapon, lang="en")
+    assert rec["grade"] == "poor"
+    assert rec["grade_label"] == "Poor match"
+    assert rec["preferred_type"] is False
 
 
 def test_ocr_text_finds_fixture_name():

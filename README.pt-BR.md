@@ -93,6 +93,15 @@ Gerar o AppImage:
 bash packaging/appimage/build.sh
 ```
 
+Rodar os testes:
+
+```bash
+python3 -m pip install -e ".[dev]"
+PYTHONPATH=src python3 -m pytest tests
+PYTHONPATH=src python3 -m coverage run --source=src/nightreign_armory -m pytest tests
+PYTHONPATH=src python3 -m coverage report -m
+```
+
 ## Licença
 
 O código deste repositório está sob a licença MIT. Os trained data do Tesseract seguem a Apache 2.0; veja `NOTICE`.

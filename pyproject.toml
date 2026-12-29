@@ -12,6 +12,12 @@ dependencies = [
     "zstandard",
 ]
 
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "coverage",
+]
+
 [project.scripts]
 nightreign-armory = "nightreign_armory.__main__:main"
 
@@ -24,3 +30,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 nightreign_armory = ["oodledec.c", "oodledec.exe"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

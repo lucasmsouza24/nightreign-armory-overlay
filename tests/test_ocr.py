@@ -1,0 +1,110 @@
+from pathlib import Path
+
+from PIL import Image
+
+from nightreign_armory import ocr
+from nightreign_armory.ocr import CHARACTER_BOX, NAME_BOX, crop_rel, ensure_tessdata, preprocess, run_tesseract
+
+
+def test_crop_rel_uses_inventory_boxes():
+    image = Image.new("RGB", (1920, 1080), "black")
+    name = crop_rel(image, NAME_BOX)
+    character = crop_rel(image, CHARACTER_BOX)
+    assert name.size == (
+        int(NAME_BOX[3] * 1920) - int(NAME_BOX[2] * 1920),
+        int(NAME_BOX[1] * 1080) - int(NAME_BOX[0] * 1080),
+    )
+    assert character.size == (
+        int(CHARACTER_BOX[3] * 1920) - int(CHARACTER_BOX[2] * 1920),
+        int(CHARACTER_BOX[1] * 1080) - int(CHARACTER_BOX[0] * 1080),
+    )
+
+
+def test_preprocess_returns_larger_binary_image():
+    image = Image.new("RGB", (40, 20), "white")
+    processed = preprocess(image)
+    assert processed.size == (120, 60)
+    assert processed.mode == "L"
+    assert set(processed.get_flattened_data()) <= {0, 255}
+
+
+def test_run_tesseract_uses_language_and_deletes_temp_file(monkeypatch, tmp_path):
+    image = Image.new("RGB", (30, 20), "white")
+    seen: dict[str, object] = {}
+
+    def fake_run(command, check, capture_output, text, env):
+        seen["command"] = command
+        seen["env"] = env
+        temp_path = Path(command[1])
+        assert temp_path.exists()
+        seen["temp"] = temp_path
+
+        class Result:
+            stdout = "Wylder's Greatsword\n"
+
+        return Result()
+
+    monkeypatch.setattr(ocr, "find_tesseract", lambda: "/usr/bin/tesseract")
+    monkeypatch.setattr(ocr, "ensure_tessdata", lambda lang=None: tmp_path / "eng.traineddata")
+    (tmp_path / "eng.traineddata").write_bytes(b"data")
+    monkeypatch.setattr(ocr.subprocess, "run", fake_run)
+
+    text = run_tesseract(image, psm=6, lang="en")
+    assert text == "Wylder's Greatsword"
+    assert seen["command"][0] == "/usr/bin/tesseract"
+    assert seen["command"][seen["command"].index("-l") + 1] == "eng"
+    assert not Path(seen["temp"]).exists()
+
+    text_pt = run_tesseract(image, lang="pt")
+    assert seen["command"][seen["command"].index("-l") + 1] == "por"
+    assert text_pt == "Wylder's Greatsword"
+
+
+def test_run_tesseract_requires_binary(monkeypatch):
+    monkeypatch.setattr(ocr, "find_tesseract", lambda: None)
+    try:
+        run_tesseract(Image.new("RGB", (10, 10), "white"))
+    except RuntimeError as exc:
+        assert "Tesseract" in str(exc)
+    else:
+        raise AssertionError("expected RuntimeError")
+
+
+def test_read_weapon_and_character_text_use_boxes(monkeypatch):
+    image = Image.new("RGB", (1920, 1080), "white")
+    seen = []
+
+    def fake_run(crop, psm=6, lang=None):
+        seen.append((crop.size, psm, lang))
+        return "ok"
+
+    monkeypatch.setattr(ocr, "run_tesseract", fake_run)
+    assert ocr.read_weapon_text(image, lang="en") == "ok"
+    assert ocr.read_character_text(image, lang="pt") == "ok"
+    assert seen[0][1] == 6
+    assert seen[1][1] == 7
+
+
+def test_ensure_tessdata_downloads_when_missing(monkeypatch, tmp_path):
+    monkeypatch.setattr(ocr, "find_traineddata", lambda lang=None: None)
+    monkeypatch.setattr(ocr, "TESSDATA_DIR", tmp_path)
+
+    def fake_retrieve(url, dest):
+        dest.write_bytes(b"downloaded")
+
+    monkeypatch.setattr(ocr.urllib.request, "urlretrieve", fake_retrieve)
+    path = ensure_tessdata("en")
+    assert path == tmp_path / "eng.traineddata"
+    assert path.read_bytes() == b"downloaded"
+
+
+def test_ensure_tessdata_reuses_existing_file(monkeypatch, tmp_path):
+    trained = tmp_path / "eng.traineddata"
+    trained.write_bytes(b"trained")
+    monkeypatch.setattr(ocr, "find_traineddata", lambda lang=None: trained)
+
+    def fail_download(*_args, **_kwargs):
+        raise AssertionError("download should not run")
+
+    monkeypatch.setattr(ocr.urllib.request, "urlretrieve", fail_download)
+    assert ensure_tessdata("en") == trained
