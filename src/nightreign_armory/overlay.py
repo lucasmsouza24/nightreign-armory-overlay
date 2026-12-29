@@ -23,12 +23,11 @@ from nightreign_armory.capture import (
     place_armory_windows,
 )
 from nightreign_armory.catalog import load_armaments, load_characters, match_character, match_weapon
-from nightreign_armory.gamedata import ensure_catalog
 from nightreign_armory.i18n import get_language, set_language, t
-from nightreign_armory.ocr import ensure_tessdata, read_character_text, read_weapon_text
+from nightreign_armory.ocr import read_character_text, read_weapon_text
 from nightreign_armory.recommend import recommendation
 from nightreign_armory.settings import load_character_id, load_lang, save_character_id, save_lang
-from nightreign_armory.startup import prepare_overlay
+from nightreign_armory.startup import PrepareWorker, prepare_overlay
 
 
 class OverlayCanvas(QWidget):
@@ -177,6 +176,7 @@ class ArmoryApp:
         self.worker = Thread(target=self.loop, daemon=True)
         self.last_window = None
         self.last_place = 0.0
+        self.language_worker: PrepareWorker | None = None
         saved_id = load_character_id()
         if saved_id in self.character_by_id:
             self.selected_id = saved_id
@@ -190,15 +190,32 @@ class ArmoryApp:
         save_character_id(character_id)
 
     def change_language(self, lang: str | None) -> None:
-        if lang not in {"en", "pt"} or lang == get_language():
+        if lang not in {"en", "pt"} or lang == get_language() or self.language_worker is not None:
+            self.panel.select_language(get_language())
             return
+        previous = get_language()
         self.panel.set_status(t("preparing", language=t(f"lang_{lang}")))
-        QApplication.processEvents()
+        worker = PrepareWorker(lang)
+        self.language_worker = worker
+
+        def on_ok() -> None:
+            self._apply_language(lang)
+            self.language_worker = None
+
+        def on_fail(detail: str) -> None:
+            self.language_worker = None
+            self.panel.select_language(previous)
+            self.latest_status = t("error", detail=detail)
+            self.panel.set_status(self.latest_status)
+
+        worker.succeeded.connect(on_ok)
+        worker.failed.connect(on_fail)
+        worker.start()
+
+    def _apply_language(self, lang: str) -> None:
         with self.lock:
             set_language(lang)
             save_lang(lang)
-            ensure_tessdata(lang)
-            ensure_catalog(lang=lang)
             self.characters = load_characters(lang)
             self.armaments = load_armaments(lang)
             self.character_by_id = {character["id"]: character for character in self.characters}

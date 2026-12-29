@@ -8,7 +8,6 @@ import shutil
 import struct
 import subprocess
 import tempfile
-import urllib.request
 import xml.etree.ElementTree as ET
 import zlib
 from dataclasses import dataclass
@@ -16,6 +15,7 @@ from pathlib import Path
 
 import zstandard
 
+from nightreign_armory.download import download_verified
 from nightreign_armory.i18n import game_msg_lang, get_language, starter_greatsword
 from nightreign_armory.paths import (
     CACHE_DIR,
@@ -39,7 +39,8 @@ NR_REGULATION_KEY = bytes.fromhex(
     "9a8ee90c4c01a43168a17d9d75e4a7d02107ebcf43d5acb0554f941601b57918"
 )
 STEAM_APP_DIR = "ELDEN RING NIGHTREIGN"
-PARAMDEX_BASE = "https://raw.githubusercontent.com/soulsmods/Paramdex/master/NR/Defs"
+PARAMDEX_COMMIT = "c3f96d436cd8f99e8a1646241e370145884159a0"
+PARAMDEX_BASE = f"https://raw.githubusercontent.com/soulsmods/Paramdex/{PARAMDEX_COMMIT}/NR/Defs"
 PARAMDEX_FILES = (
     "EquipParamWeapon.xml",
     "HeroParam.xml",
@@ -47,6 +48,13 @@ PARAMDEX_FILES = (
     "HeroMenuParam.xml",
     "CharaInitParam.xml",
 )
+PARAMDEX_SHA256 = {
+    "EquipParamWeapon.xml": "13809b9ad3829b92f330c42883f76de2cac06be6d98e15eef3687fa59153eba5",
+    "HeroParam.xml": "c55b0d8caead67c527a74b724e3f24d677ae6d468b24568d55db1b6cc457638a",
+    "HeroStatusParam.xml": "1b05e7e15be1792973476b3a8fff46575fa863172750a0d0fac369ad06be9d7e",
+    "HeroMenuParam.xml": "4c6514e2ad6d196262845e0440f0ac64825edbd25c75df0a2c58735a5ce8f7a2",
+    "CharaInitParam.xml": "7aa60b3b5176a2bf8cb573fa4b45507d3aa0ec02e61fe3fce9ac14cf147998dd",
+}
 
 
 def msg_paths(lang: str | None = None) -> tuple[str, ...]:
@@ -392,7 +400,7 @@ def load_paramdefs() -> dict[str, list[DefField]]:
     for name in PARAMDEX_FILES:
         path = PARAMDEX_DIR / name
         if not path.exists():
-            urllib.request.urlretrieve(f"{PARAMDEX_BASE}/{name}", path)
+            download_verified(f"{PARAMDEX_BASE}/{name}", path, PARAMDEX_SHA256[name])
         loaded[name] = parse_paramdef(path)
     return loaded
 

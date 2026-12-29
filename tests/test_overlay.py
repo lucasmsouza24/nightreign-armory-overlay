@@ -1,0 +1,213 @@
+from PIL import Image
+
+from nightreign_armory.capture import GameWindow
+from nightreign_armory.i18n import get_language, set_language, t
+from nightreign_armory.overlay import ArmoryApp
+
+
+CHARACTERS = [
+    {"id": 1, "name": "Wylder", "armament_types": ["Greatsword"], "STR": "A", "DEX": "B", "INT": "C", "FAI": "C", "ARC": "C"},
+    {"id": 2, "name": "Selvagem", "armament_types": ["Greatsword"], "STR": "A", "DEX": "B", "INT": "C", "FAI": "C", "ARC": "C"},
+]
+ARMAMENTS = [
+    {"id": 1, "name": "Test Greatsword", "type": "Greatsword", "STR": 54, "DEX": 44, "INT": 0, "FAI": 0, "ARC": 0},
+]
+
+
+class FakeSignal:
+    def __init__(self) -> None:
+        self._slots = []
+
+    def connect(self, slot) -> None:
+        self._slots.append(slot)
+
+    def emit(self, *args) -> None:
+        for slot in self._slots:
+            slot(*args)
+
+
+class FakeCanvas:
+    def __init__(self) -> None:
+        self.text = "unset"
+
+    def set_text(self, text: str) -> None:
+        self.text = text
+
+    def place_on_game(self, *_args) -> None:
+        return None
+
+    def show(self) -> None:
+        return None
+
+
+class FakeCombo:
+    def __init__(self) -> None:
+        self._visible = False
+
+    def view(self):
+        return self
+
+    def isVisible(self) -> bool:
+        return self._visible
+
+
+class FakeToggle:
+    def __init__(self) -> None:
+        self.text = ""
+
+    def setText(self, text: str) -> None:
+        self.text = text
+
+
+class FakePanel:
+    def __init__(self, characters, on_character, on_language, on_toggle, on_quit) -> None:
+        self.characters = characters
+        self.on_character = on_character
+        self.on_language = on_language
+        self.status_text = ""
+        self.selected_language = "en"
+        self.selected_character = None
+        self.character = FakeCombo()
+        self.toggle = FakeToggle()
+
+    def set_status(self, text: str) -> None:
+        self.status_text = text
+
+    def select_character(self, character_id: int) -> None:
+        self.selected_character = character_id
+
+    def select_language(self, lang: str) -> None:
+        self.selected_language = lang
+
+    def set_characters(self, characters, selected_id) -> None:
+        self.characters = characters
+        self.selected_character = selected_id
+
+    def apply_language(self, enabled: bool) -> None:
+        self.enabled = enabled
+
+    def move(self, *_args) -> None:
+        return None
+
+    def show(self) -> None:
+        return None
+
+
+class FakeTimer:
+    def __init__(self) -> None:
+        self.timeout = FakeSignal()
+
+    def start(self, *_args) -> None:
+        return None
+
+
+class FakeWorker:
+    instances: list["FakeWorker"] = []
+
+    def __init__(self, lang: str) -> None:
+        self.lang = lang
+        self.failed = FakeSignal()
+        self.succeeded = FakeSignal()
+        self.started = False
+        FakeWorker.instances.append(self)
+
+    def start(self) -> None:
+        self.started = True
+
+
+def make_app(monkeypatch, tmp_path) -> ArmoryApp:
+    FakeWorker.instances = []
+    monkeypatch.setattr("nightreign_armory.overlay.OverlayCanvas", FakeCanvas)
+    monkeypatch.setattr("nightreign_armory.overlay.ControlPanel", FakePanel)
+    monkeypatch.setattr("nightreign_armory.overlay.QTimer", FakeTimer)
+    monkeypatch.setattr("nightreign_armory.overlay.load_characters", lambda lang=None: list(CHARACTERS))
+    monkeypatch.setattr("nightreign_armory.overlay.load_armaments", lambda lang=None: list(ARMAMENTS))
+    monkeypatch.setattr("nightreign_armory.overlay.load_character_id", lambda: None)
+    monkeypatch.setattr("nightreign_armory.settings.CONFIG_PATH", tmp_path / "nightreign-armory.json")
+    monkeypatch.setattr("nightreign_armory.overlay.save_character_id", lambda character_id: None)
+    monkeypatch.setattr("nightreign_armory.overlay.save_lang", lambda lang: None)
+    set_language("en")
+    return ArmoryApp()
+
+
+def test_set_character_saves_id_and_ignores_empty_choice(monkeypatch, tmp_path):
+    saved: list[int | None] = []
+    app = make_app(monkeypatch, tmp_path)
+    monkeypatch.setattr("nightreign_armory.overlay.save_character_id", saved.append)
+    app.set_character(1)
+    assert app.selected_id == 1
+    assert saved == [1]
+    app.set_character(None)
+    assert app.selected_id == 1
+    assert app.panel.selected_character == 1
+
+
+def test_toggle_turns_overlay_off_and_clears_text(monkeypatch, tmp_path):
+    app = make_app(monkeypatch, tmp_path)
+    app.canvas.set_text("weapon")
+    app.toggle()
+    assert app.enabled is False
+    assert app.canvas.text == ""
+    assert app.panel.toggle.text == t("turn_on")
+    app.toggle()
+    assert app.enabled is True
+    assert app.panel.toggle.text == t("turn_off")
+
+
+def test_change_language_starts_worker_and_applies_on_success(monkeypatch, tmp_path):
+    app = make_app(monkeypatch, tmp_path)
+    monkeypatch.setattr("nightreign_armory.overlay.PrepareWorker", FakeWorker)
+    app.change_language("pt")
+    assert FakeWorker.instances[0].started is True
+    assert get_language() == "en"
+    FakeWorker.instances[0].succeeded.emit()
+    assert get_language() == "pt"
+    assert app.panel.selected_language == "pt"
+    assert app.language_worker is None
+
+
+def test_change_language_keeps_previous_language_on_failure(monkeypatch, tmp_path):
+    app = make_app(monkeypatch, tmp_path)
+    monkeypatch.setattr("nightreign_armory.overlay.PrepareWorker", FakeWorker)
+    app.change_language("pt")
+    FakeWorker.instances[0].failed.emit("catalog failed")
+    assert get_language() == "en"
+    assert app.panel.selected_language == "en"
+    assert "catalog failed" in app.panel.status_text
+
+
+def test_change_language_ignores_second_request_while_busy(monkeypatch, tmp_path):
+    app = make_app(monkeypatch, tmp_path)
+    monkeypatch.setattr("nightreign_armory.overlay.PrepareWorker", FakeWorker)
+    app.change_language("pt")
+    app.change_language("pt")
+    assert len(FakeWorker.instances) == 1
+
+
+def test_loop_uses_loaded_catalog_without_ensuring_again(monkeypatch, tmp_path):
+    app = make_app(monkeypatch, tmp_path)
+    app.selected_id = 1
+    calls = {"ensure": 0}
+
+    def fail_ensure(*_args, **_kwargs):
+        calls["ensure"] += 1
+        raise AssertionError("ensure_catalog should not run in the overlay loop")
+
+    monkeypatch.setattr("nightreign_armory.catalog.ensure_catalog", fail_ensure)
+    monkeypatch.setattr(
+        "nightreign_armory.overlay.capture_window",
+        lambda uuid: Image.new("RGB", (8, 8), "white"),
+    )
+    monkeypatch.setattr("nightreign_armory.overlay.read_weapon_text", lambda image, lang=None: "Test Greatsword")
+    monkeypatch.setattr("nightreign_armory.overlay.place_armory_windows", lambda window: None)
+    app.last_window = GameWindow("uuid", "ELDEN RING NIGHTREIGN", 0, 0, 1920, 1080)
+
+    def stop_after_wait(_timeout):
+        app.stop_event.set()
+        return True
+
+    monkeypatch.setattr(app.stop_event, "wait", stop_after_wait)
+    app.loop()
+    assert calls["ensure"] == 0
+    assert "Test Greatsword" in app.latest_text
+    assert app.latest_status.startswith("Wylder:")

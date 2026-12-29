@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import subprocess
 import tempfile
-import urllib.request
 from pathlib import Path
 
 from PIL import Image, ImageOps
 
+from nightreign_armory.download import download_verified
 from nightreign_armory.i18n import get_language, ocr_lang
 from nightreign_armory.paths import TESSDATA_DIR
 from nightreign_armory.runtime import find_tesseract, find_traineddata, tesseract_environment
@@ -15,7 +15,12 @@ from nightreign_armory.runtime import find_tesseract, find_traineddata, tesserac
 # Slightly taller than a single line so type + name both fit.
 NAME_BOX = (0.250, 0.360, 0.360, 0.720)
 CHARACTER_BOX = (0.035, 0.095, 0.028, 0.170)
-TESSDATA_URL = "https://github.com/tesseract-ocr/tessdata/raw/main/{name}"
+TESSDATA_COMMIT = "ced78752cc61322fb554c280d13360b35b8684e4"
+TESSDATA_URL = f"https://github.com/tesseract-ocr/tessdata/raw/{TESSDATA_COMMIT}/{{name}}"
+TESSDATA_SHA256 = {
+    "eng.traineddata": "daa0c97d651c19fba3b25e81317cd697e9908c8208090c94c3905381c23fc047",
+    "por.traineddata": "016c6a371bb1e4c48fe521908cf3ba3d751fade0ab846ad5d4086b563f5c528c",
+}
 
 
 def traineddata_name(lang: str | None = None) -> str:
@@ -28,10 +33,11 @@ def ensure_tessdata(lang: str | None = None) -> Path:
     if existing is not None:
         return existing
     trained = TESSDATA_DIR / traineddata_name(lang)
-    TESSDATA_DIR.mkdir(parents=True, exist_ok=True)
-    tmp_path = trained.with_suffix(".download")
-    urllib.request.urlretrieve(TESSDATA_URL.format(name=trained.name), tmp_path)
-    tmp_path.replace(trained)
+    download_verified(
+        TESSDATA_URL.format(name=trained.name),
+        trained,
+        TESSDATA_SHA256[trained.name],
+    )
     return trained
 
 

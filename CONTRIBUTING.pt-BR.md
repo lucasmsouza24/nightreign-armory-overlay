@@ -96,6 +96,8 @@ Os testes não gravam `~/.config/nightreign-armory.json` nem `~/.config/kwinrule
 uv run nightreign-armory
 uv run nightreign-armory --lang pt --character Selvagem
 uv run nightreign-armory --rebuild-catalog
+uv run nightreign-armory --ocr-image inventory.png --character Selvagem
+uv run nightreign-armory --capture-proof /tmp/nightreign-proof.png
 ```
 
 Forma equivalente pelo módulo:
@@ -104,7 +106,9 @@ Forma equivalente pelo módulo:
 uv run python -m nightreign_armory --character Wylder
 ```
 
-O inglês é o padrão. `--lang` aceita `en` ou `pt` e salva a escolha.
+O inglês é o padrão. `--lang` aceita `en` ou `pt` e salva a escolha. `--ocr-image` lê um screenshot salvo do inventário. `--capture-proof` captura a janela atual do Nightreign e grava a imagem inteira no caminho informado.
+
+Enquanto o overlay está aberto, ele captura a janela do Nightreign, recorta o nome do inventário e a região do Nightfarer, lê esses recortes com o Tesseract e compara o resultado com o catálogo local. O Wine serve só para montar esse catálogo.
 
 Se o jogo não estiver na biblioteca padrão da Steam:
 

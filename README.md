@@ -52,6 +52,8 @@ On first open the app:
 - builds `~/.cache/nightreign-armory-overlay/<lang>/armaments.json` and `characters.json`
 - prepares OCR data if it is not already available
 
+Wine, or the Wine bundled with Steam Proton, is used only to read the local catalog. The overlay itself stays native.
+
 A progress window appears while the catalog is generated. Later launches open the overlay directly.
 
 English is the default. The language can be changed in the overlay panel. The choice is saved in `~/.config/nightreign-armory.json`.
@@ -62,6 +64,30 @@ English is the default. The language can be changed in the overlay panel. The ch
 4. Open the inventory and select a weapon.
 
 The overlay writes window rules to `~/.config/kwinrulesrc` so it stays above the game.
+
+While it runs, the overlay captures the Nightreign window, crops the inventory name and Nightfarer regions, reads them with Tesseract, and matches the result against the local catalog.
+
+If the game is not in the default Steam library:
+
+```bash
+export NIGHTREIGN_GAME_DIR="/path/to/ELDEN RING NIGHTREIGN/Game"
+```
+
+Optional overrides:
+
+- `NIGHTREIGN_WINE`: Wine binary used only to read the local catalog
+- `NIGHTREIGN_TESSERACT`: Tesseract binary
+- `NIGHTREIGN_OODLE_HELPER`: packaged `oodledec.exe`
+
+## Command-line tools
+
+```bash
+uv run nightreign-armory --rebuild-catalog
+uv run nightreign-armory --ocr-image inventory.png --character Wylder
+uv run nightreign-armory --capture-proof /tmp/nightreign-proof.png
+```
+
+`--ocr-image` reads a saved inventory screenshot. `--capture-proof` captures the current Nightreign window and writes the full image to the given path.
 
 ## What it shows
 

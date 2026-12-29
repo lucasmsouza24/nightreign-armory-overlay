@@ -23,6 +23,7 @@ from nightreign_armory.gamedata import (
     msg_paths,
     nightfarer_letter,
     parse_param,
+    load_paramdefs,
     parse_paramdef,
     read_bnd4,
     read_fmg,
@@ -264,6 +265,51 @@ def test_ensure_oodle_helper_reuses_cache(monkeypatch, tmp_path):
     monkeypatch.setattr("nightreign_armory.gamedata.OODLE_HELPER_PATH", helper)
     monkeypatch.setattr("nightreign_armory.gamedata.OODLE_SOURCE", source)
     assert ensure_oodle_helper() == helper
+
+
+def test_load_paramdefs_downloads_missing_files(tmp_path, monkeypatch):
+    monkeypatch.setattr("nightreign_armory.gamedata.PARAMDEX_DIR", tmp_path)
+    downloaded = []
+
+    def fake_download(url, dest, expected_sha256, timeout=60):
+        downloaded.append((url, dest.name, expected_sha256))
+        dest.write_text(
+            """<PARAMDEF><Fields><Field Def="u8 wepType"/></Fields></PARAMDEF>""",
+            encoding="utf-8",
+        )
+        return dest
+
+    monkeypatch.setattr("nightreign_armory.gamedata.download_verified", fake_download)
+    loaded = load_paramdefs()
+    assert set(loaded) == {
+        "EquipParamWeapon.xml",
+        "HeroParam.xml",
+        "HeroStatusParam.xml",
+        "HeroMenuParam.xml",
+        "CharaInitParam.xml",
+    }
+    assert len(downloaded) == 5
+    assert all("c3f96d436cd8f99e8a1646241e370145884159a0" in url for url, _name, _sha in downloaded)
+
+
+def test_load_paramdefs_reuses_existing_files(tmp_path, monkeypatch):
+    monkeypatch.setattr("nightreign_armory.gamedata.PARAMDEX_DIR", tmp_path)
+    xml = """<PARAMDEF><Fields><Field Def="u8 wepType"/></Fields></PARAMDEF>"""
+    for name in (
+        "EquipParamWeapon.xml",
+        "HeroParam.xml",
+        "HeroStatusParam.xml",
+        "HeroMenuParam.xml",
+        "CharaInitParam.xml",
+    ):
+        (tmp_path / name).write_text(xml, encoding="utf-8")
+
+    def fail_download(*_args, **_kwargs):
+        raise AssertionError("download should not run")
+
+    monkeypatch.setattr("nightreign_armory.gamedata.download_verified", fail_download)
+    loaded = load_paramdefs()
+    assert loaded["HeroParam.xml"][0].name == "wepType"
 
 
 def test_great_recommendation_grade():

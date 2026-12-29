@@ -88,14 +88,20 @@ def test_read_weapon_and_character_text_use_boxes(monkeypatch):
 def test_ensure_tessdata_downloads_when_missing(monkeypatch, tmp_path):
     monkeypatch.setattr(ocr, "find_traineddata", lambda lang=None: None)
     monkeypatch.setattr(ocr, "TESSDATA_DIR", tmp_path)
+    seen = {}
 
-    def fake_retrieve(url, dest):
+    def fake_download(url, dest, expected_sha256, timeout=60):
+        seen["url"] = url
+        seen["sha"] = expected_sha256
         dest.write_bytes(b"downloaded")
+        return dest
 
-    monkeypatch.setattr(ocr.urllib.request, "urlretrieve", fake_retrieve)
+    monkeypatch.setattr(ocr, "download_verified", fake_download)
     path = ensure_tessdata("en")
     assert path == tmp_path / "eng.traineddata"
     assert path.read_bytes() == b"downloaded"
+    assert ocr.TESSDATA_COMMIT in seen["url"]
+    assert seen["sha"] == ocr.TESSDATA_SHA256["eng.traineddata"]
 
 
 def test_ensure_tessdata_reuses_existing_file(monkeypatch, tmp_path):
@@ -106,5 +112,5 @@ def test_ensure_tessdata_reuses_existing_file(monkeypatch, tmp_path):
     def fail_download(*_args, **_kwargs):
         raise AssertionError("download should not run")
 
-    monkeypatch.setattr(ocr.urllib.request, "urlretrieve", fail_download)
+    monkeypatch.setattr(ocr, "download_verified", fail_download)
     assert ensure_tessdata("en") == trained
