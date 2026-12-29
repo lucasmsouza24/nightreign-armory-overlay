@@ -1,0 +1,12 @@
+[
+  {
+    "id": 1,
+    "name": "Selvagem",
+    "armament_types": ["Greatsword"],
+    "STR": "A",
+    "DEX": "B",
+    "INT": "C",
+    "FAI": "C",
+    "ARC": "C"
+  }
+]

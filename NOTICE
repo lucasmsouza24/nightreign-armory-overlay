@@ -1,0 +1,28 @@
+Nightreign Armory Overlay
+Copyright (c) 2026 Lucas Mesquita de Souza
+
+This product includes data from the Tesseract OCR project.
+The Portuguese trained data (por.traineddata) is downloaded at runtime from
+https://github.com/tesseract-ocr/tessdata and is licensed under the Apache License 2.0.
+
+Apache License
+Version 2.0, January 2004
+http://www.apache.org/licenses/
+
+Copyright belongs to the Tesseract OCR contributors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use the Tesseract trained data except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+This project is unofficial and is not affiliated with FromSoftware or Bandai Namco.
+Game names, identifiers and scaling values are read from the user's local
+Nightreign installation and are not distributed with this repository.

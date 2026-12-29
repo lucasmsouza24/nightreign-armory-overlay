@@ -1,0 +1,22 @@
+[
+  {
+    "id": 1,
+    "name": "Lamina de Teste",
+    "type": "Greatsword",
+    "STR": 54,
+    "DEX": 44,
+    "INT": 0,
+    "FAI": 0,
+    "ARC": 0
+  },
+  {
+    "id": 2,
+    "name": "Adaga de Teste",
+    "type": "Dagger",
+    "STR": 13,
+    "DEX": 73,
+    "INT": 0,
+    "FAI": 0,
+    "ARC": 0
+  }
+]
