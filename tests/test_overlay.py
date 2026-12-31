@@ -1,8 +1,12 @@
+import os
+
 from PIL import Image
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import QApplication
 
 from nightreign_armory.capture import GameWindow
 from nightreign_armory.i18n import get_language, set_language, t
-from nightreign_armory.overlay import ArmoryApp
+from nightreign_armory.overlay import ArmoryApp, ControlPanel, OverlayCanvas
 
 
 CHARACTERS = [
@@ -294,3 +298,96 @@ def test_loop_detects_nightfarer_from_ocr(monkeypatch, tmp_path):
     assert app.selected_id == 1
     assert saved == [1]
     assert "Test Greatsword" in app.latest_text
+
+
+_QT_APP: QApplication | None = None
+
+
+def _qt_app() -> QApplication:
+    global _QT_APP
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    if _QT_APP is None:
+        _QT_APP = QApplication.instance() or QApplication([])
+    return _QT_APP
+
+
+def _control_panel(on_quit) -> ControlPanel:
+    _qt_app()
+    set_language("en")
+    return ControlPanel(
+        CHARACTERS,
+        on_character=lambda _character_id: None,
+        on_language=lambda _lang: None,
+        on_toggle=lambda: None,
+        on_quit=on_quit,
+    )
+
+
+def test_control_panel_is_normal_always_on_top_window():
+    panel = _control_panel(lambda: None)
+    flags = panel.windowFlags()
+    assert flags & Qt.WindowType.WindowStaysOnTopHint
+    assert flags & Qt.WindowType.WindowType_Mask == Qt.WindowType.Window
+    assert panel.windowTitle() == "Nightreign Armory"
+
+
+def test_overlay_canvas_stays_out_of_taskbar_tool_window():
+    _qt_app()
+    canvas = OverlayCanvas()
+    flags = canvas.windowFlags()
+    assert flags & Qt.WindowType.WindowType_Mask == Qt.WindowType.Tool
+    assert flags & Qt.WindowType.WindowTransparentForInput
+    assert canvas.windowTitle() == "Nightreign Armory Overlay"
+
+
+def test_control_panel_close_quits_overlay():
+    quit_calls: list[bool] = []
+    panel = _control_panel(lambda: quit_calls.append(True))
+    panel.close()
+    assert quit_calls == [True]
+
+
+def test_control_panel_quit_button_quits_overlay():
+    quit_calls: list[bool] = []
+    panel = _control_panel(lambda: quit_calls.append(True))
+    panel.quit_button.click()
+    assert quit_calls == [True]
+
+
+def test_control_panel_can_minimize_and_restore():
+    panel = _control_panel(lambda: None)
+    panel.show()
+    panel.showMinimized()
+    assert panel.isMinimized()
+    panel.showNormal()
+    assert panel.isMinimized() is False
+    assert panel.isVisible()
+
+
+def test_control_panel_keeps_kwin_title_in_portuguese():
+    _qt_app()
+    set_language("pt")
+    panel = ControlPanel(
+        CHARACTERS,
+        on_character=lambda _character_id: None,
+        on_language=lambda _lang: None,
+        on_toggle=lambda: None,
+        on_quit=lambda: None,
+    )
+    canvas = OverlayCanvas()
+    assert panel.windowTitle() == "Nightreign Armory"
+    assert canvas.windowTitle() == "Nightreign Armory Overlay"
+
+
+def test_quit_stops_worker_and_application(monkeypatch, tmp_path):
+    app = make_app(monkeypatch, tmp_path)
+    quit_calls: list[bool] = []
+
+    class FakeQtApp:
+        def quit(self) -> None:
+            quit_calls.append(True)
+
+    monkeypatch.setattr("nightreign_armory.overlay.QApplication.instance", lambda: FakeQtApp())
+    app.quit()
+    assert app.stop_event.is_set()
+    assert quit_calls == [True]
