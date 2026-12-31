@@ -1,3 +1,4 @@
+import configparser
 import re
 
 from PIL import Image
@@ -32,14 +33,78 @@ def test_capture_game_raises_when_window_missing(monkeypatch):
         raise AssertionError("expected RuntimeError")
 
 
+def _read_rules(path):
+    parser = configparser.ConfigParser()
+    parser.optionxform = str
+    parser.read(path, encoding="utf-8")
+    return parser
+
+
 def test_ensure_overlay_rules_writes_temp_config(tmp_path, monkeypatch):
     rules = tmp_path / "kwinrulesrc"
     monkeypatch.setattr("nightreign_armory.capture.KWIN_RULES_PATH", rules)
     monkeypatch.setattr("nightreign_armory.capture.subprocess.run", lambda *args, **kwargs: None)
     ensure_overlay_rules()
-    text = rules.read_text(encoding="utf-8")
-    assert "nightreign-armory-overlay" in text
-    assert "layer = overlay" in text
+    parser = _read_rules(rules)
+    assert parser.has_section("nightreign-armory-overlay")
+    assert parser.get("nightreign-armory-overlay", "layer") == "overlay"
+    assert parser.get("nightreign-armory-overlay", "skiptaskbar") == "true"
+    assert parser.get("nightreign-armory-overlay", "skipswitcher") == "true"
+    assert parser.get("nightreign-armory-panel", "skiptaskbar") == "false"
+    assert parser.get("nightreign-armory-panel", "skipswitcher") == "false"
+    assert parser.get("nightreign-armory-panel", "layer") == "overlay"
+    assert parser.get("nightreign-armory-panel", "above") == "true"
+    assert parser.get("nightreign-armory-panel", "title") == "Nightreign Armory"
+
+
+def test_ensure_overlay_rules_updates_old_panel_skip_flags(tmp_path, monkeypatch):
+    rules = tmp_path / "kwinrulesrc"
+    rules.write_text(
+        "\n".join(
+            [
+                "[General]",
+                "rules=nightreign-armory-overlay,nightreign-armory-panel",
+                "count=2",
+                "",
+                "[nightreign-armory-overlay]",
+                "skiptaskbar=true",
+                "skipswitcher=true",
+                "",
+                "[nightreign-armory-panel]",
+                "skiptaskbar=true",
+                "skipswitcher=true",
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr("nightreign_armory.capture.KWIN_RULES_PATH", rules)
+    monkeypatch.setattr("nightreign_armory.capture.subprocess.run", lambda *args, **kwargs: None)
+    ensure_overlay_rules()
+    parser = _read_rules(rules)
+    assert parser.get("nightreign-armory-overlay", "skiptaskbar") == "true"
+    assert parser.get("nightreign-armory-overlay", "skipswitcher") == "true"
+    assert parser.get("nightreign-armory-panel", "skiptaskbar") == "false"
+    assert parser.get("nightreign-armory-panel", "skipswitcher") == "false"
+
+
+def test_ensure_overlay_rules_leaves_current_panel_visibility(tmp_path, monkeypatch):
+    rules = tmp_path / "kwinrulesrc"
+    reconfigure_calls: list[list[str]] = []
+    monkeypatch.setattr("nightreign_armory.capture.KWIN_RULES_PATH", rules)
+    monkeypatch.setattr(
+        "nightreign_armory.capture.subprocess.run",
+        lambda command, **kwargs: reconfigure_calls.append(list(command)),
+    )
+    ensure_overlay_rules()
+    first = rules.read_text(encoding="utf-8")
+    reconfigure_calls.clear()
+    ensure_overlay_rules()
+    assert rules.read_text(encoding="utf-8") == first
+    assert reconfigure_calls == []
+    parser = _read_rules(rules)
+    assert parser.get("nightreign-armory-panel", "skiptaskbar") == "false"
+    assert parser.get("nightreign-armory-overlay", "skiptaskbar") == "true"
 
 
 def _marker_from_script(script: str) -> str:
@@ -95,7 +160,14 @@ def test_place_armory_windows_runs_kwin_script(monkeypatch):
     place_armory_windows(GameWindow("uuid", "ELDEN RING NIGHTREIGN", 1600, 0, 1920, 1080))
     assert seen["plugin"] == "nightreign-armory-place"
     assert seen["collect_output"] is False
-    assert "Nightreign Armory" in seen["script"]
+    overlay_block, panel_block = seen["script"].split('caption === "Nightreign Armory Overlay"', 1)[1].split(
+        'caption === "Nightreign Armory"', 1
+    )
+    assert "minimized" not in overlay_block
+    assert "workspace.raiseWindow(w)" in overlay_block
+    assert "if (w.minimized)" in panel_block
+    assert "continue;" in panel_block
+    assert "workspace.raiseWindow(w)" in panel_block
 
 
 def test_place_armory_windows_does_not_read_journal(monkeypatch):

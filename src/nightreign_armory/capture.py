@@ -128,9 +128,9 @@ def ensure_overlay_rules() -> None:
             "layerrule": "2",
             "above": "true",
             "aboverule": "2",
-            "skiptaskbar": "true",
+            "skiptaskbar": "false",
             "skiptaskbarrule": "2",
-            "skipswitcher": "true",
+            "skipswitcher": "false",
             "skipswitcherrule": "2",
         },
     }
@@ -185,6 +185,9 @@ for (var i = 0; i < windows.length; i++) {{
         workspace.raiseWindow(w);
     }}
     if (caption === "Nightreign Armory") {{
+        if (w.minimized) {{
+            continue;
+        }}
         w.keepAbove = true;
         if (Math.abs(w.x - {panel_x}) > 2 || Math.abs(w.y - {panel_y}) > 2) {{
             w.frameGeometry = {{x: {panel_x}, y: {panel_y}, width: w.width, height: w.height}};

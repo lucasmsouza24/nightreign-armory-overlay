@@ -69,7 +69,7 @@ English is the default. The language can be changed in the overlay panel. The ch
 3. Choose the Nightfarer in the panel. The choice is saved for the next launch.
 4. Open the inventory and select a weapon.
 
-The overlay writes window rules to `~/.config/kwinrulesrc` so it stays above the game.
+The overlay writes window rules to `~/.config/kwinrulesrc` so it stays above the game. The **Nightreign Armory** panel stays in the taskbar and Alt+Tab, so you can minimize it and restore it from there. Closing the panel quits the overlay. The inventory text window stays out of the taskbar and the window switcher.
 
 While it runs, the overlay captures the Nightreign window, crops the inventory name and Nightfarer regions, reads them with Tesseract, and matches the result against the local catalog.
 

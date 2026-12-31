@@ -69,7 +69,7 @@ O inglês é o padrão. O idioma pode ser trocado no painel do overlay. A escolh
 3. Escolha o Nightfarer no painel. A escolha fica salva para a próxima abertura.
 4. Abra o inventário e selecione uma arma.
 
-O overlay grava regras de janela em `~/.config/kwinrulesrc` para ficar acima do jogo.
+O overlay grava regras de janela em `~/.config/kwinrulesrc` para ficar acima do jogo. O painel **Nightreign Armory** permanece na barra de tarefas e no Alt+Tab, então dá para minimizá-lo e restaurá-lo por ali. Fechar o painel encerra o overlay. A janela com o texto do inventário continua fora da barra e do alternador de janelas.
 
 Enquanto está aberto, o overlay captura a janela do Nightreign, recorta o nome do inventário e a região do Nightfarer, lê esses recortes com o Tesseract e compara o resultado com o catálogo local.
 

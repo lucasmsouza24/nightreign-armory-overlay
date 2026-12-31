@@ -5,7 +5,7 @@ import time
 from threading import Event, Lock, Thread
 
 from PyQt6.QtCore import Qt, QTimer
-from PyQt6.QtGui import QFont
+from PyQt6.QtGui import QCloseEvent, QFont
 from PyQt6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -63,8 +63,9 @@ class OverlayCanvas(QWidget):
 class ControlPanel(QWidget):
     def __init__(self, characters: list[dict], on_character, on_language, on_toggle, on_quit) -> None:
         super().__init__()
+        self.on_quit = on_quit
         self.setWindowTitle("Nightreign Armory")
-        self.setWindowFlags(Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.Tool)
+        self.setWindowFlags(Qt.WindowType.WindowStaysOnTopHint)
         self.setFixedSize(340, 250)
         layout = QVBoxLayout(self)
 
@@ -147,6 +148,10 @@ class ControlPanel(QWidget):
         choose_index = self.character.findData(None)
         if choose_index >= 0:
             self.character.setItemText(choose_index, t("choose"))
+
+    def closeEvent(self, event: QCloseEvent) -> None:
+        self.on_quit()
+        event.accept()
 
 
 class ArmoryApp:
