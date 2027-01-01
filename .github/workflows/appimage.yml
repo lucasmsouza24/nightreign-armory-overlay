@@ -1,0 +1,64 @@
+name: AppImage
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Install build packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            pkg-config \
+            curl \
+            file \
+            libgirepository-2.0-dev \
+            libcairo2-dev \
+            gobject-introspection \
+            gir1.2-glib-2.0 \
+            tesseract-ocr \
+            clang \
+            lld \
+            wine \
+            wine64 \
+            libwine-dev \
+            qt6-base-dev \
+            libfuse2t64
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Build the AppImage
+        run: bash packaging/appimage/build.sh
+
+      - name: Smoke-test the AppImage
+        run: bash packaging/appimage/smoke.sh packaging/appimage/NightreignArmoryOverlay-x86_64.AppImage
+
+      - name: Upload the workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NightreignArmoryOverlay-x86_64.AppImage
+          path: packaging/appimage/NightreignArmoryOverlay-x86_64.AppImage
+          if-no-files-found: error
+
+      - name: Attach the AppImage to the published release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ github.event.release.tag_name }}" packaging/appimage/NightreignArmoryOverlay-x86_64.AppImage --clobber

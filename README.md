@@ -46,7 +46,7 @@ Download `NightreignArmoryOverlay-x86_64.AppImage` from the release, then:
 chmod +x NightreignArmoryOverlay-x86_64.AppImage && ./NightreignArmoryOverlay-x86_64.AppImage
 ```
 
-The AppImage already includes Python, Tesseract, and the OCR language data. It uses system Wine, or the Wine that comes with Steam Proton.
+The release AppImage is built in GitHub Actions on Ubuntu 24.04. It already includes Python, Tesseract, and the OCR language data. It uses system Wine, or the Wine that comes with Steam Proton. The host still needs KDE Plasma 6 on Wayland, KWin, and `qdbus6`.
 
 ## First launch
 
@@ -129,11 +129,14 @@ uv run nightreign-armory --lang pt --character Selvagem
 uv run nightreign-armory --rebuild-catalog
 ```
 
-Build the AppImage:
+Build the AppImage locally:
 
 ```bash
 bash packaging/appimage/build.sh
+bash packaging/appimage/smoke.sh
 ```
+
+A local build is for development. The published AppImage comes from the GitHub Actions workflow on Ubuntu 24.04. Pull requests build a workflow artifact; a GitHub Release is still created manually, and only then is the AppImage attached to that release.
 
 ## License
 

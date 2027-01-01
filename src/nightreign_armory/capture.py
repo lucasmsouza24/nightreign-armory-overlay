@@ -12,6 +12,7 @@ from PIL import Image
 
 from nightreign_armory.i18n import t
 from nightreign_armory.paths import KWIN_RULES_PATH
+from nightreign_armory.runtime import host_library_environment
 
 GAME_CLASS = "steam_app_2622380"
 GAME_CAPTION = "ELDEN RING NIGHTREIGN"
@@ -32,23 +33,27 @@ def _run_kwin_script(script: str, plugin: str, collect_output: bool = True) -> s
         handle.write(script)
         script_path = handle.name
     try:
+        host_env = host_library_environment()
         subprocess.run(
             ["qdbus6", "org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting.unloadScript", plugin],
             check=False,
             capture_output=True,
             text=True,
+            env=host_env,
         )
         loaded = subprocess.run(
             ["qdbus6", "org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting.loadScript", script_path, plugin],
             check=True,
             capture_output=True,
             text=True,
+            env=host_env,
         )
         subprocess.run(
             ["qdbus6", "org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting.start"],
             check=True,
             capture_output=True,
             text=True,
+            env=host_env,
         )
         time.sleep(0.25)
         if not collect_output:
@@ -58,6 +63,7 @@ def _run_kwin_script(script: str, plugin: str, collect_output: bool = True) -> s
             check=True,
             capture_output=True,
             text=True,
+            env=host_env,
         )
         return journal.stdout
     finally:
@@ -67,6 +73,7 @@ def _run_kwin_script(script: str, plugin: str, collect_output: bool = True) -> s
             check=False,
             capture_output=True,
             text=True,
+            env=host_env,
         )
         _ = loaded
 
@@ -166,6 +173,7 @@ def ensure_overlay_rules() -> None:
         check=False,
         capture_output=True,
         text=True,
+        env=host_library_environment(),
     )
 
 

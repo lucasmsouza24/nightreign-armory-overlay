@@ -131,6 +131,7 @@ Na primeira abertura, ou quando esse cache estiver vazio, o app baixa os dados t
 - `src/nightreign_armory/`: código da aplicação
 - `tests/`: testes unitários e fixtures JSON
 - `packaging/`: pacote Arch, AppImage e build do leitor Oodle
+- `.github/workflows/appimage.yml`: build de CI do AppImage portátil
 - `pyproject.toml`, `.python-version`, `uv.lock`: ambiente e dependências
 
 ## Regras de desenvolvimento
@@ -148,3 +149,11 @@ Na primeira abertura, ou quando esse cache estiver vazio, o app baixa os dados t
 3. Adicione ou atualize testes do comportamento novo e dos casos de falha que podem quebrá-lo.
 4. Atualize `README.md`, `README.pt-BR.md` e estes guias quando o comportamento ou a instalação mudarem.
 5. Não faça commit de `.venv/`, JSON de catálogo extraído do jogo ou `oodledec.exe`.
+
+## AppImage
+
+`bash packaging/appimage/build.sh` baixa um Python 3.14 standalone pinado, instala as dependências do `uv.lock` e empacota o Tesseract e os plugins Qt Wayland. A máquina de build precisa de `uv`, Tesseract, `clang`, `lld` e Wine. No Ubuntu, instale também `libwine-dev` para o leitor Oodle ligar contra `libkernel32.a`, além de `libgirepository-2.0-dev` e `libcairo2-dev`, porque PyGObject e pycairo são compilados a partir do código-fonte, e `gir1.2-glib-2.0` para o build copiar os typelibs de Gio, GLib e GObject. `bash packaging/appimage/smoke.sh` confere se o AppImage importa PyQt6 e GObject.
+
+O GitHub Actions roda esse build no Ubuntu 24.04 em pull requests e pushes para `main`. Esses jobs enviam um artefato do workflow. Eles não criam uma GitHub Release. Quando você publica uma release, o mesmo workflow anexa `NightreignArmoryOverlay-x86_64.AppImage` a ela.
+
+Um build local no CachyOS serve durante o desenvolvimento. O arquivo da página de Releases deve sair do CI.

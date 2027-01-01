@@ -98,8 +98,20 @@ def find_wine() -> str | None:
     return None
 
 
-def wine_environment(wine: str) -> dict[str, str]:
+def host_library_environment() -> dict[str, str]:
     env = os.environ.copy()
+    if "NIGHTREIGN_HOST_LD_LIBRARY_PATH" not in env:
+        return env
+    host = env["NIGHTREIGN_HOST_LD_LIBRARY_PATH"]
+    if host:
+        env["LD_LIBRARY_PATH"] = host
+    else:
+        env.pop("LD_LIBRARY_PATH", None)
+    return env
+
+
+def wine_environment(wine: str) -> dict[str, str]:
+    env = host_library_environment()
     wine_path = Path(wine).resolve()
     files_dir = wine_path.parent.parent
     proton_like = (files_dir / "bin" / "wineserver").exists() and (
