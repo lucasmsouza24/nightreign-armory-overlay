@@ -152,7 +152,7 @@ On first launch, or when that cache is empty, the app downloads Tesseract traine
 
 ## AppImage
 
-`bash packaging/appimage/build.sh` downloads a pinned standalone Python 3.14, installs dependencies from `uv.lock`, and packs Tesseract plus Qt Wayland plugins. The build machine needs `uv`, Tesseract, `clang`, `lld`, and Wine. On Ubuntu, also install `libwine-dev` so the Oodle helper can link against `libkernel32.a`. `bash packaging/appimage/smoke.sh` checks that the AppImage can import PyQt6 and GObject.
+`bash packaging/appimage/build.sh` downloads a pinned standalone Python 3.14, installs dependencies from `uv.lock`, and packs Tesseract plus Qt Wayland plugins. The build machine needs `uv`, Tesseract, `clang`, `lld`, and Wine. On Ubuntu, also install `libwine-dev` so the Oodle helper can link against `libkernel32.a`, plus `libgirepository-2.0-dev` and `libcairo2-dev` because PyGObject and pycairo are built from source. `bash packaging/appimage/smoke.sh` checks that the AppImage can import PyQt6 and GObject.
 
 GitHub Actions runs that build on Ubuntu 24.04 for pull requests and pushes to `main`. Those jobs upload a workflow artifact. They do not create a GitHub Release. When you publish a release yourself, the same workflow attaches `NightreignArmoryOverlay-x86_64.AppImage` to it.
 

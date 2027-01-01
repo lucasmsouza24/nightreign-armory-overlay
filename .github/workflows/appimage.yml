@@ -28,7 +28,7 @@ jobs:
             pkg-config \
             curl \
             file \
-            libgirepository1.0-dev \
+            libgirepository-2.0-dev \
             libcairo2-dev \
             gobject-introspection \
             tesseract-ocr \

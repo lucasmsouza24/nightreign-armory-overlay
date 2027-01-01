@@ -66,3 +66,5 @@ def test_workflow_builds_on_pull_request_and_uploads_only_on_release():
     assert "if: github.event_name == 'release'" in WORKFLOW
     assert "packaging/appimage/smoke.sh" in WORKFLOW
     assert "libwine-dev" in WORKFLOW
+    assert "libgirepository-2.0-dev" in WORKFLOW
+    assert "libgirepository1.0-dev" not in WORKFLOW
