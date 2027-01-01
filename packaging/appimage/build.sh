@@ -71,9 +71,22 @@ copy_needed_modules() {
   done
 }
 
+REQUIRED_TYPELIBS=(
+  Gio-2.0.typelib
+  GLib-2.0.typelib
+  GObject-2.0.typelib
+  GModule-2.0.typelib
+  GioUnix-2.0.typelib
+  GLibUnix-2.0.typelib
+)
+
 typelib_dir_has_required() {
   local candidate="$1"
-  [[ -f "$candidate/Gio-2.0.typelib" && -f "$candidate/GLib-2.0.typelib" && -f "$candidate/GObject-2.0.typelib" ]]
+  local typelib
+  for typelib in "${REQUIRED_TYPELIBS[@]}"; do
+    [[ -f "$candidate/$typelib" ]] || return 1
+  done
+  return 0
 }
 
 find_typelib_dir() {
@@ -165,10 +178,10 @@ copy_libs "$PYTHON"
 } | copy_needed_modules
 
 if ! TYPELIB_DIR="$(find_typelib_dir)"; then
-  echo "Could not find GI typelibs for Gio, GLib, and GObject." >&2
+  echo "Could not find GI typelibs for Gio, GLib, GObject, GModule, GioUnix, and GLibUnix." >&2
   exit 1
 fi
-for typelib in Gio-2.0.typelib GLib-2.0.typelib GObject-2.0.typelib; do
+for typelib in "${REQUIRED_TYPELIBS[@]}"; do
   if [[ ! -f "$TYPELIB_DIR/$typelib" ]]; then
     echo "Missing GI typelib: $TYPELIB_DIR/$typelib" >&2
     exit 1

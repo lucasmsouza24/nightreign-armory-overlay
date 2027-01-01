@@ -30,6 +30,19 @@ if [[ ! -x "$APPDIR/usr/bin/tesseract" ]]; then
   echo "Bundled Tesseract is missing." >&2
   exit 1
 fi
+for typelib in \
+  Gio-2.0.typelib \
+  GLib-2.0.typelib \
+  GObject-2.0.typelib \
+  GModule-2.0.typelib \
+  GioUnix-2.0.typelib \
+  GLibUnix-2.0.typelib
+do
+  if [[ ! -f "$APPDIR/usr/lib/girepository-1.0/$typelib" ]]; then
+    echo "Bundled GI typelib is missing: $typelib" >&2
+    exit 1
+  fi
+done
 if [[ -e "$APPDIR/usr/lib/libgtk-3.so.0" || -e "$APPDIR/usr/lib/libncursesw.so.6" ]]; then
   echo "AppImage bundled host GTK or ncurses libraries." >&2
   exit 1
@@ -101,6 +114,7 @@ import nightreign_armory
 
 app = QApplication.instance() or QApplication([])
 assert Gio is not None and GLib is not None
+assert Gio.UnixFDList is not None
 assert nightreign_armory is not None
 print("smoke imports ok")
 PY

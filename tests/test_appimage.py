@@ -33,7 +33,10 @@ def test_build_script_uses_pinned_standalone_python_and_lockfile():
     assert "QtWidgets" in BUILD
     assert "platformthemes" not in BUILD
     assert "pkg-config --variable=typelibdir gobject-introspection-1.0" in BUILD
-    assert '[[ -f "$candidate/Gio-2.0.typelib" && -f "$candidate/GLib-2.0.typelib" && -f "$candidate/GObject-2.0.typelib" ]]' in BUILD
+    assert "GModule-2.0.typelib" in BUILD
+    assert "GioUnix-2.0.typelib" in BUILD
+    assert "GLibUnix-2.0.typelib" in BUILD
+    assert '[[ -f "$candidate/$typelib" ]] || return 1' in BUILD
     assert 'if [[ -d "$candidate" ]]; then' not in BUILD
 
 
@@ -55,6 +58,11 @@ def test_apprun_sets_relocatable_python_and_qt_plugin_paths():
 def test_smoke_script_checks_imports_and_wayland_plugin():
     assert "from PyQt6.QtWidgets import QApplication" in SMOKE
     assert "from gi.repository import Gio, GLib" in SMOKE
+    assert "Gio.UnixFDList" in SMOKE
+    assert "GModule-2.0.typelib" in SMOKE
+    assert "GioUnix-2.0.typelib" in SMOKE
+    assert "GLibUnix-2.0.typelib" in SMOKE
+    assert "Bundled GI typelib is missing" in SMOKE
     assert "libqwayland.so" in SMOKE
     assert "PYTHON_STANDALONE_VERSION" in SMOKE
     assert 'APPIMAGE="$PWD/$APPIMAGE"' in SMOKE
