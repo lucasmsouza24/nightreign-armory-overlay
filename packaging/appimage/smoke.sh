@@ -30,6 +30,19 @@ if [[ ! -x "$APPDIR/usr/bin/tesseract" ]]; then
   echo "Bundled Tesseract is missing." >&2
   exit 1
 fi
+for typelib in \
+  Gio-2.0.typelib \
+  GLib-2.0.typelib \
+  GObject-2.0.typelib \
+  GModule-2.0.typelib \
+  GioUnix-2.0.typelib \
+  GLibUnix-2.0.typelib
+do
+  if [[ ! -f "$APPDIR/usr/lib/girepository-1.0/$typelib" ]]; then
+    echo "Bundled GI typelib is missing: $typelib" >&2
+    exit 1
+  fi
+done
 if [[ -e "$APPDIR/usr/lib/libgtk-3.so.0" || -e "$APPDIR/usr/lib/libncursesw.so.6" ]]; then
   echo "AppImage bundled host GTK or ncurses libraries." >&2
   exit 1
@@ -46,6 +59,22 @@ if grep -a -E "/home/.+/\.local/share/uv/python" "$APPDIR/usr/bin/python3" >/dev
   echo "AppImage Python still contains a host interpreter path." >&2
   exit 1
 fi
+
+APPDIR_REAL="$(readlink -f "$APPDIR")"
+while IFS= read -r -d '' link; do
+  if [[ ! -e "$link" ]]; then
+    echo "Broken symlink in AppImage: $link -> $(readlink "$link")" >&2
+    exit 1
+  fi
+  resolved="$(readlink -f "$link")"
+  case "$resolved" in
+    "$APPDIR_REAL"|"$APPDIR_REAL"/*) ;;
+    *)
+      echo "AppImage symlink points outside the AppDir: $link -> $resolved" >&2
+      exit 1
+      ;;
+  esac
+done < <(find "$APPDIR" -type l -print0)
 
 VERSION="$("$APPDIR/usr/bin/python3" -c 'import sys; print(".".join(map(str, sys.version_info[:3])))')"
 if [[ "$VERSION" != "$PYTHON_STANDALONE_VERSION" ]]; then
@@ -71,6 +100,12 @@ if ldd "$APPDIR/usr/bin/tesseract" | grep -q "not found"; then
   ldd "$APPDIR/usr/bin/tesseract" >&2
   exit 1
 fi
+if ! env LD_LIBRARY_PATH="$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+  TESSDATA_PREFIX="$APPDIR/usr/share/tessdata" \
+  "$APPDIR/usr/bin/tesseract" --version >/dev/null; then
+  echo "Bundled Tesseract failed to start." >&2
+  exit 1
+fi
 
 "$APPDIR/usr/bin/python3" - <<'PY'
 from PyQt6.QtWidgets import QApplication
@@ -79,6 +114,7 @@ import nightreign_armory
 
 app = QApplication.instance() or QApplication([])
 assert Gio is not None and GLib is not None
+assert Gio.UnixFDList is not None
 assert nightreign_armory is not None
 print("smoke imports ok")
 PY

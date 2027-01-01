@@ -15,6 +15,11 @@ def test_build_script_uses_pinned_standalone_python_and_lockfile():
     assert "--require-hashes" in BUILD
     assert 'cp -a "$(readlink -f "$(command -v python3)")"' not in BUILD
     assert "/usr/bin/tesseract" in BUILD
+    assert "copy_shared_lib" in BUILD
+    assert 'real="$(readlink -f "$lib")"' in BUILD
+    assert 'ln -s "$real_base" "$APPDIR/usr/lib/$requested_base"' in BUILD
+    assert 'TESSERACT_BIN="$(readlink -f "$(command -v tesseract)")"' in BUILD
+    assert "copy_shared_lib \"$qtlib\"" in BUILD
     assert "libqwayland.so" in BUILD
     assert "continuous/appimagetool" not in BUILD
     assert "APPIMAGETOOL_VERSION=\"1.9.1\"" in PINS
@@ -28,7 +33,10 @@ def test_build_script_uses_pinned_standalone_python_and_lockfile():
     assert "QtWidgets" in BUILD
     assert "platformthemes" not in BUILD
     assert "pkg-config --variable=typelibdir gobject-introspection-1.0" in BUILD
-    assert '[[ -f "$candidate/Gio-2.0.typelib" && -f "$candidate/GLib-2.0.typelib" && -f "$candidate/GObject-2.0.typelib" ]]' in BUILD
+    assert "GModule-2.0.typelib" in BUILD
+    assert "GioUnix-2.0.typelib" in BUILD
+    assert "GLibUnix-2.0.typelib" in BUILD
+    assert '[[ -f "$candidate/$typelib" ]] || return 1' in BUILD
     assert 'if [[ -d "$candidate" ]]; then' not in BUILD
 
 
@@ -50,6 +58,11 @@ def test_apprun_sets_relocatable_python_and_qt_plugin_paths():
 def test_smoke_script_checks_imports_and_wayland_plugin():
     assert "from PyQt6.QtWidgets import QApplication" in SMOKE
     assert "from gi.repository import Gio, GLib" in SMOKE
+    assert "Gio.UnixFDList" in SMOKE
+    assert "GModule-2.0.typelib" in SMOKE
+    assert "GioUnix-2.0.typelib" in SMOKE
+    assert "GLibUnix-2.0.typelib" in SMOKE
+    assert "Bundled GI typelib is missing" in SMOKE
     assert "libqwayland.so" in SMOKE
     assert "PYTHON_STANDALONE_VERSION" in SMOKE
     assert 'APPIMAGE="$PWD/$APPIMAGE"' in SMOKE
@@ -58,6 +71,9 @@ def test_smoke_script_checks_imports_and_wayland_plugin():
     assert '"$APPDIR/AppRun" --help' in SMOKE
     assert "libncursesw.so.6" in SMOKE
     assert "libgtk-3.so.0" in SMOKE
+    assert "Broken symlink in AppImage" in SMOKE
+    assert "AppImage symlink points outside the AppDir" in SMOKE
+    assert '"$APPDIR/usr/bin/tesseract" --version' in SMOKE
 
 
 def test_workflow_builds_on_pull_request_and_uploads_only_on_release():

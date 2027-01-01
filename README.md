@@ -46,7 +46,7 @@ Download `NightreignArmoryOverlay-x86_64.AppImage` from the release, then:
 chmod +x NightreignArmoryOverlay-x86_64.AppImage && ./NightreignArmoryOverlay-x86_64.AppImage
 ```
 
-The release AppImage is built in GitHub Actions on Ubuntu 24.04. It already includes Python, Tesseract, and the OCR language data. It uses system Wine, or the Wine that comes with Steam Proton. The host still needs KDE Plasma 6 on Wayland, KWin, and `qdbus6`.
+The release AppImage is built in GitHub Actions on Ubuntu 24.04. It already includes Python, Tesseract, the OCR language data, and the libraries those bundled binaries need. It uses system Wine, or the Wine that comes with Steam Proton. The host still needs KDE Plasma 6 on Wayland, KWin, and `qdbus6`. If the bundled Tesseract cannot start, the control panel shows an error instead of treating the inventory as empty.
 
 ## First launch
 

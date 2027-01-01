@@ -35,19 +35,30 @@ excluded_lib() {
   return 1
 }
 
+copy_shared_lib() {
+  local lib="$1"
+  [[ -e "$lib" ]] || return 0
+  local requested_base real real_base
+  requested_base="$(basename "$lib")"
+  real="$(readlink -f "$lib")"
+  [[ -f "$real" ]] || return 0
+  real_base="$(basename "$real")"
+  if excluded_lib "$requested_base" || excluded_lib "$real_base"; then
+    return 0
+  fi
+  mkdir -p "$APPDIR/usr/lib"
+  if [[ ! -e "$APPDIR/usr/lib/$real_base" ]]; then
+    cp -a "$real" "$APPDIR/usr/lib/$real_base"
+  fi
+  if [[ "$requested_base" != "$real_base" && ! -e "$APPDIR/usr/lib/$requested_base" ]]; then
+    ln -s "$real_base" "$APPDIR/usr/lib/$requested_base"
+  fi
+}
+
 copy_libs() {
   local binary="$1"
   ldd "$binary" | awk '/=> \// {print $3} /^\// {print $1}' | while read -r lib; do
-    [[ -f "$lib" ]] || continue
-    local base
-    base="$(basename "$lib")"
-    if excluded_lib "$base"; then
-      continue
-    fi
-    local dest="$APPDIR/usr/lib/${base}"
-    if [[ ! -e "$dest" ]]; then
-      cp -a "$lib" "$dest"
-    fi
+    copy_shared_lib "$lib"
   done
 }
 
@@ -60,9 +71,22 @@ copy_needed_modules() {
   done
 }
 
+REQUIRED_TYPELIBS=(
+  Gio-2.0.typelib
+  GLib-2.0.typelib
+  GObject-2.0.typelib
+  GModule-2.0.typelib
+  GioUnix-2.0.typelib
+  GLibUnix-2.0.typelib
+)
+
 typelib_dir_has_required() {
   local candidate="$1"
-  [[ -f "$candidate/Gio-2.0.typelib" && -f "$candidate/GLib-2.0.typelib" && -f "$candidate/GObject-2.0.typelib" ]]
+  local typelib
+  for typelib in "${REQUIRED_TYPELIBS[@]}"; do
+    [[ -f "$candidate/$typelib" ]] || return 1
+  done
+  return 0
 }
 
 find_typelib_dir() {
@@ -141,7 +165,7 @@ exec "$(dirname "$(readlink -f "$0")")/python3" -m nightreign_armory "$@"
 EOF
 chmod 755 "$APPDIR/usr/bin/nightreign-armory"
 
-TESSERACT_BIN="$(command -v tesseract)"
+TESSERACT_BIN="$(readlink -f "$(command -v tesseract)")"
 cp -a "$TESSERACT_BIN" "$APPDIR/usr/bin/tesseract"
 copy_libs "$APPDIR/usr/bin/tesseract"
 copy_libs "$PYTHON"
@@ -154,10 +178,10 @@ copy_libs "$PYTHON"
 } | copy_needed_modules
 
 if ! TYPELIB_DIR="$(find_typelib_dir)"; then
-  echo "Could not find GI typelibs for Gio, GLib, and GObject." >&2
+  echo "Could not find GI typelibs for Gio, GLib, GObject, GModule, GioUnix, and GLibUnix." >&2
   exit 1
 fi
-for typelib in Gio-2.0.typelib GLib-2.0.typelib GObject-2.0.typelib; do
+for typelib in "${REQUIRED_TYPELIBS[@]}"; do
   if [[ ! -f "$TYPELIB_DIR/$typelib" ]]; then
     echo "Missing GI typelib: $TYPELIB_DIR/$typelib" >&2
     exit 1
@@ -228,10 +252,7 @@ if [[ -d "$SITE/PyQt6/Qt6/lib" ]]; then
     -o -name 'libQt6OpenGL.so*' -o -name 'libQt6Svg.so*' -o -name 'libQt6WlShellIntegration.so*' \
     -o -name 'libicudata.so*' -o -name 'libicuuc.so*' -o -name 'libicui18n.so*' \
   \) | while read -r qtlib; do
-    dest="$APPDIR/usr/lib/$(basename "$qtlib")"
-    if [[ ! -e "$dest" ]]; then
-      cp -a "$qtlib" "$dest"
-    fi
+    copy_shared_lib "$qtlib"
   done
 fi
 find "$APPDIR/usr/plugins" -name '*.so*' -type f | copy_needed_modules

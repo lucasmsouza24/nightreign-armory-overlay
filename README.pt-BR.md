@@ -46,7 +46,7 @@ Baixe `NightreignArmoryOverlay-x86_64.AppImage` da release e então:
 chmod +x NightreignArmoryOverlay-x86_64.AppImage && ./NightreignArmoryOverlay-x86_64.AppImage
 ```
 
-O AppImage da release é gerado no GitHub Actions com Ubuntu 24.04. Ele já inclui Python, Tesseract e os dados de OCR. Ele usa o Wine do sistema, ou o Wine que vem com o Proton da Steam. O sistema ainda precisa de KDE Plasma 6 em Wayland, KWin e `qdbus6`.
+O AppImage da release é gerado no GitHub Actions com Ubuntu 24.04. Ele já inclui Python, Tesseract, os dados de OCR e as bibliotecas que esses binários empacotados precisam. Ele usa o Wine do sistema, ou o Wine que vem com o Proton da Steam. O sistema ainda precisa de KDE Plasma 6 em Wayland, KWin e `qdbus6`. Se o Tesseract empacotado não iniciar, o painel mostra um erro em vez de tratar o inventário como vazio.
 
 ## Primeira abertura
 
