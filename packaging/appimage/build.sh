@@ -60,14 +60,26 @@ copy_needed_modules() {
   done
 }
 
+typelib_dir_has_required() {
+  local candidate="$1"
+  [[ -f "$candidate/Gio-2.0.typelib" && -f "$candidate/GLib-2.0.typelib" && -f "$candidate/GObject-2.0.typelib" ]]
+}
+
 find_typelib_dir() {
   local candidate
+  if command -v pkg-config >/dev/null 2>&1; then
+    candidate="$(pkg-config --variable=typelibdir gobject-introspection-1.0 2>/dev/null || true)"
+    if [[ -n "$candidate" ]] && typelib_dir_has_required "$candidate"; then
+      printf '%s\n' "$candidate"
+      return
+    fi
+  fi
   for candidate in \
     /usr/lib/girepository-1.0 \
     /usr/lib64/girepository-1.0 \
     /usr/lib/x86_64-linux-gnu/girepository-1.0
   do
-    if [[ -d "$candidate" ]]; then
+    if typelib_dir_has_required "$candidate"; then
       printf '%s\n' "$candidate"
       return
     fi
@@ -141,7 +153,10 @@ copy_libs "$PYTHON"
   find "$SITE/PyQt6" -maxdepth 1 \( -name 'QtCore*.so*' -o -name 'QtGui*.so*' -o -name 'QtWidgets*.so*' -o -name 'QtDBus*.so*' -o -name 'QtSvg*.so*' -o -name 'QtOpenGL*.so*' -o -name 'sip*.so*' \) -type f 2>/dev/null
 } | copy_needed_modules
 
-TYPELIB_DIR="$(find_typelib_dir)"
+if ! TYPELIB_DIR="$(find_typelib_dir)"; then
+  echo "Could not find GI typelibs for Gio, GLib, and GObject." >&2
+  exit 1
+fi
 for typelib in Gio-2.0.typelib GLib-2.0.typelib GObject-2.0.typelib; do
   if [[ ! -f "$TYPELIB_DIR/$typelib" ]]; then
     echo "Missing GI typelib: $TYPELIB_DIR/$typelib" >&2

@@ -27,6 +27,9 @@ def test_build_script_uses_pinned_standalone_python_and_lockfile():
     assert 'find "$SITE" -name \'*.so*\'' not in BUILD
     assert "QtWidgets" in BUILD
     assert "platformthemes" not in BUILD
+    assert "pkg-config --variable=typelibdir gobject-introspection-1.0" in BUILD
+    assert '[[ -f "$candidate/Gio-2.0.typelib" && -f "$candidate/GLib-2.0.typelib" && -f "$candidate/GObject-2.0.typelib" ]]' in BUILD
+    assert 'if [[ -d "$candidate" ]]; then' not in BUILD
 
 
 def test_build_script_rejects_checksum_mismatch_before_packaging():
@@ -68,3 +71,4 @@ def test_workflow_builds_on_pull_request_and_uploads_only_on_release():
     assert "libwine-dev" in WORKFLOW
     assert "libgirepository-2.0-dev" in WORKFLOW
     assert "libgirepository1.0-dev" not in WORKFLOW
+    assert "gir1.2-glib-2.0" in WORKFLOW
