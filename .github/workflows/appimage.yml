@@ -36,6 +36,7 @@ jobs:
             lld \
             wine \
             wine64 \
+            libwine-dev \
             qt6-base-dev \
             libfuse2t64
 
