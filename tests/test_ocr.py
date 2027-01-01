@@ -42,6 +42,8 @@ def test_run_tesseract_uses_language_and_deletes_temp_file(monkeypatch, tmp_path
 
         class Result:
             stdout = "Wylder's Greatsword\n"
+            stderr = ""
+            returncode = 0
 
         return Result()
 
@@ -59,6 +61,76 @@ def test_run_tesseract_uses_language_and_deletes_temp_file(monkeypatch, tmp_path
     text_pt = run_tesseract(image, lang="pt")
     assert seen["command"][seen["command"].index("-l") + 1] == "por"
     assert text_pt == "Wylder's Greatsword"
+
+
+def test_run_tesseract_raises_when_binary_fails(monkeypatch, tmp_path):
+    image = Image.new("RGB", (10, 10), "white")
+
+    def fake_run(command, check, capture_output, text, env):
+        class Result:
+            stdout = ""
+            stderr = "error while loading shared libraries: liblept.so.5\n"
+            returncode = 127
+
+        return Result()
+
+    monkeypatch.setattr(ocr, "find_tesseract", lambda: "/usr/bin/tesseract")
+    monkeypatch.setattr(ocr, "ensure_tessdata", lambda lang=None: tmp_path / "eng.traineddata")
+    (tmp_path / "eng.traineddata").write_bytes(b"data")
+    monkeypatch.setattr(ocr.subprocess, "run", fake_run)
+
+    try:
+        run_tesseract(image, lang="en")
+    except RuntimeError as exc:
+        assert str(exc) == t(
+            "tesseract_failed",
+            lang="en",
+            detail="error while loading shared libraries: liblept.so.5",
+        )
+    else:
+        raise AssertionError("expected RuntimeError")
+
+    try:
+        run_tesseract(image, lang="pt")
+    except RuntimeError as exc:
+        assert str(exc) == t(
+            "tesseract_failed",
+            lang="pt",
+            detail="error while loading shared libraries: liblept.so.5",
+        )
+        assert "falhou ao iniciar" in str(exc)
+    else:
+        raise AssertionError("expected RuntimeError")
+
+
+def test_run_tesseract_failure_uses_returncode_and_deletes_temp_file(monkeypatch, tmp_path):
+    image = Image.new("RGB", (10, 10), "white")
+    seen: dict[str, object] = {}
+
+    def fake_run(command, check, capture_output, text, env):
+        temp_path = Path(command[1])
+        assert temp_path.exists()
+        seen["temp"] = temp_path
+
+        class Result:
+            stdout = ""
+            stderr = ""
+            returncode = 127
+
+        return Result()
+
+    monkeypatch.setattr(ocr, "find_tesseract", lambda: "/usr/bin/tesseract")
+    monkeypatch.setattr(ocr, "ensure_tessdata", lambda lang=None: tmp_path / "eng.traineddata")
+    (tmp_path / "eng.traineddata").write_bytes(b"data")
+    monkeypatch.setattr(ocr.subprocess, "run", fake_run)
+
+    try:
+        run_tesseract(image, lang="en")
+    except RuntimeError as exc:
+        assert str(exc) == t("tesseract_failed", lang="en", detail="127")
+    else:
+        raise AssertionError("expected RuntimeError")
+    assert not Path(seen["temp"]).exists()
 
 
 def test_run_tesseract_requires_binary(monkeypatch):

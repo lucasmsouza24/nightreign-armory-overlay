@@ -47,6 +47,22 @@ if grep -a -E "/home/.+/\.local/share/uv/python" "$APPDIR/usr/bin/python3" >/dev
   exit 1
 fi
 
+APPDIR_REAL="$(readlink -f "$APPDIR")"
+while IFS= read -r -d '' link; do
+  if [[ ! -e "$link" ]]; then
+    echo "Broken symlink in AppImage: $link -> $(readlink "$link")" >&2
+    exit 1
+  fi
+  resolved="$(readlink -f "$link")"
+  case "$resolved" in
+    "$APPDIR_REAL"|"$APPDIR_REAL"/*) ;;
+    *)
+      echo "AppImage symlink points outside the AppDir: $link -> $resolved" >&2
+      exit 1
+      ;;
+  esac
+done < <(find "$APPDIR" -type l -print0)
+
 VERSION="$("$APPDIR/usr/bin/python3" -c 'import sys; print(".".join(map(str, sys.version_info[:3])))')"
 if [[ "$VERSION" != "$PYTHON_STANDALONE_VERSION" ]]; then
   echo "Expected standalone Python $PYTHON_STANDALONE_VERSION, found $VERSION" >&2
@@ -69,6 +85,12 @@ fi
 if ldd "$APPDIR/usr/bin/tesseract" | grep -q "not found"; then
   echo "Bundled Tesseract has unresolved libraries." >&2
   ldd "$APPDIR/usr/bin/tesseract" >&2
+  exit 1
+fi
+if ! env LD_LIBRARY_PATH="$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+  TESSDATA_PREFIX="$APPDIR/usr/share/tessdata" \
+  "$APPDIR/usr/bin/tesseract" --version >/dev/null; then
+  echo "Bundled Tesseract failed to start." >&2
   exit 1
 fi
 

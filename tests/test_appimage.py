@@ -15,6 +15,11 @@ def test_build_script_uses_pinned_standalone_python_and_lockfile():
     assert "--require-hashes" in BUILD
     assert 'cp -a "$(readlink -f "$(command -v python3)")"' not in BUILD
     assert "/usr/bin/tesseract" in BUILD
+    assert "copy_shared_lib" in BUILD
+    assert 'real="$(readlink -f "$lib")"' in BUILD
+    assert 'ln -s "$real_base" "$APPDIR/usr/lib/$requested_base"' in BUILD
+    assert 'TESSERACT_BIN="$(readlink -f "$(command -v tesseract)")"' in BUILD
+    assert "copy_shared_lib \"$qtlib\"" in BUILD
     assert "libqwayland.so" in BUILD
     assert "continuous/appimagetool" not in BUILD
     assert "APPIMAGETOOL_VERSION=\"1.9.1\"" in PINS
@@ -58,6 +63,9 @@ def test_smoke_script_checks_imports_and_wayland_plugin():
     assert '"$APPDIR/AppRun" --help' in SMOKE
     assert "libncursesw.so.6" in SMOKE
     assert "libgtk-3.so.0" in SMOKE
+    assert "Broken symlink in AppImage" in SMOKE
+    assert "AppImage symlink points outside the AppDir" in SMOKE
+    assert '"$APPDIR/usr/bin/tesseract" --version' in SMOKE
 
 
 def test_workflow_builds_on_pull_request_and_uploads_only_on_release():

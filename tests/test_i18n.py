@@ -43,6 +43,7 @@ def test_language_maps_for_game_and_ocr():
 def test_runtime_error_strings_exist_in_both_languages():
     keys = (
         "tesseract_missing",
+        "tesseract_failed",
         "game_dir_missing",
         "download_checksum",
         "download_timeout",

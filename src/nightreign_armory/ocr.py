@@ -87,6 +87,9 @@ def run_tesseract(image: Image.Image, psm: int = 6, lang: str | None = None) -> 
             text=True,
             env=tesseract_environment(trained),
         )
+        if result.returncode != 0:
+            detail = (result.stderr or result.stdout or str(result.returncode)).strip()
+            raise RuntimeError(t("tesseract_failed", lang=lang, detail=detail))
         return result.stdout.strip()
     finally:
         temp_path.unlink(missing_ok=True)
