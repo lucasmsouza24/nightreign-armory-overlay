@@ -7,6 +7,7 @@ from nightreign_armory.runtime import (
     find_tesseract,
     find_traineddata,
     find_wine,
+    host_library_environment,
     proton_wine_candidates,
     tesseract_environment,
     wine_environment,
@@ -96,6 +97,24 @@ def test_missing_runtime_lists_each_absent_dependency(monkeypatch):
     assert len(missing) == 4
 
 
+def test_host_library_environment_restores_appimage_host_path(monkeypatch):
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/tmp/appimage-libs")
+    monkeypatch.setenv("NIGHTREIGN_HOST_LD_LIBRARY_PATH", "/usr/lib")
+    env = host_library_environment()
+    assert env["LD_LIBRARY_PATH"] == "/usr/lib"
+
+    monkeypatch.setenv("NIGHTREIGN_HOST_LD_LIBRARY_PATH", "")
+    env = host_library_environment()
+    assert "LD_LIBRARY_PATH" not in env
+
+
+def test_host_library_environment_keeps_current_path_outside_appimage(monkeypatch):
+    monkeypatch.delenv("NIGHTREIGN_HOST_LD_LIBRARY_PATH", raising=False)
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/opt/custom")
+    env = host_library_environment()
+    assert env["LD_LIBRARY_PATH"] == "/opt/custom"
+
+
 def test_wine_environment_sets_proton_paths(tmp_path):
     files = tmp_path / "files"
     wine = files / "bin" / "wine"
@@ -106,6 +125,15 @@ def test_wine_environment_sets_proton_paths(tmp_path):
     env = wine_environment(str(wine))
     assert str(wine.parent) in env["PATH"]
     assert str(files / "lib") in env["LD_LIBRARY_PATH"]
+
+
+def test_wine_environment_restores_host_path_for_system_wine(tmp_path, monkeypatch):
+    wine = tmp_path / "wine"
+    wine.write_text("wine", encoding="utf-8")
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/tmp/appimage-libs")
+    monkeypatch.setenv("NIGHTREIGN_HOST_LD_LIBRARY_PATH", "/usr/lib")
+    env = wine_environment(str(wine))
+    assert env["LD_LIBRARY_PATH"] == "/usr/lib"
 
 
 def test_tesseract_environment_uses_traineddata_parent(tmp_path, monkeypatch):

@@ -173,7 +173,7 @@ def test_place_armory_windows_runs_kwin_script(monkeypatch):
 def test_place_armory_windows_does_not_read_journal(monkeypatch):
     commands: list[list[str]] = []
 
-    def fake_run(command, check=False, capture_output=False, text=False):
+    def fake_run(command, check=False, capture_output=False, text=False, env=None):
         commands.append(list(command))
 
         class Result:
@@ -186,3 +186,23 @@ def test_place_armory_windows_does_not_read_journal(monkeypatch):
     place_armory_windows(GameWindow("uuid", "ELDEN RING NIGHTREIGN", 1600, 0, 1920, 1080))
     assert commands
     assert all(command[0] != "journalctl" for command in commands)
+
+
+def test_kwin_host_tools_restore_appimage_library_path(monkeypatch):
+    seen_envs: list[dict[str, str] | None] = []
+
+    def fake_run(command, check=False, capture_output=False, text=False, env=None):
+        seen_envs.append(env)
+
+        class Result:
+            stdout = ""
+
+        return Result()
+
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/tmp/appimage-libs")
+    monkeypatch.setenv("NIGHTREIGN_HOST_LD_LIBRARY_PATH", "/usr/lib")
+    monkeypatch.setattr("nightreign_armory.capture.subprocess.run", fake_run)
+    monkeypatch.setattr("nightreign_armory.capture.time.sleep", lambda _seconds: None)
+    place_armory_windows(GameWindow("uuid", "ELDEN RING NIGHTREIGN", 1600, 0, 1920, 1080))
+    assert seen_envs
+    assert all(env is not None and env.get("LD_LIBRARY_PATH") == "/usr/lib" for env in seen_envs)

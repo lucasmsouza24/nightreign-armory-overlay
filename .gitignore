@@ -20,3 +20,4 @@ packaging/appimage/AppDir/
 packaging/appimage/*.AppImage
 packaging/appimage/appimagetool-x86_64.AppImage
 packaging/appimage/.venv/
+packaging/appimage/.cache/

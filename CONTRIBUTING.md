@@ -131,6 +131,7 @@ On first launch, or when that cache is empty, the app downloads Tesseract traine
 - `src/nightreign_armory/`: application code
 - `tests/`: unit tests and JSON fixtures
 - `packaging/`: Arch package, AppImage, and the Oodle helper build
+- `.github/workflows/appimage.yml`: CI build of the portable AppImage
 - `pyproject.toml`, `.python-version`, `uv.lock`: environment and dependencies
 
 ## Development rules
@@ -148,3 +149,11 @@ On first launch, or when that cache is empty, the app downloads Tesseract traine
 3. Add or update tests for the new behavior and the failure cases that can break it.
 4. Update `README.md`, `README.pt-BR.md`, and these contributor guides when behavior or setup changes.
 5. Do not commit `.venv/`, catalog JSON extracted from the game, or `oodledec.exe`.
+
+## AppImage
+
+`bash packaging/appimage/build.sh` downloads a pinned standalone Python 3.14, installs dependencies from `uv.lock`, and packs Tesseract plus Qt Wayland plugins. The build machine needs `uv`, Tesseract, `clang`, `lld`, and Wine. `bash packaging/appimage/smoke.sh` checks that the AppImage can import PyQt6 and GObject.
+
+GitHub Actions runs that build on Ubuntu 24.04 for pull requests and pushes to `main`. Those jobs upload a workflow artifact. They do not create a GitHub Release. When you publish a release yourself, the same workflow attaches `NightreignArmoryOverlay-x86_64.AppImage` to it.
+
+A local CachyOS build is useful while developing. The file on the Releases page should come from CI.
