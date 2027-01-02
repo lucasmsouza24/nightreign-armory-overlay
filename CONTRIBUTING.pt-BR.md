@@ -129,6 +129,7 @@ Na primeira abertura, ou quando esse cache estiver vazio, o app baixa os dados t
 ## Organização
 
 - `src/nightreign_armory/`: código da aplicação
+- `src/nightreign_armory/fonts/`: arquivos Noto Sans empacotados usados pelo overlay
 - `tests/`: testes unitários e fixtures JSON
 - `packaging/`: pacote Arch, AppImage e build do leitor Oodle
 - `.github/workflows/appimage.yml`: build de CI do AppImage portátil

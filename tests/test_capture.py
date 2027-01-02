@@ -4,11 +4,16 @@ import re
 from PIL import Image
 
 from nightreign_armory.capture import (
+    PANEL_HEIGHT,
+    PANEL_RIGHT_MARGIN,
+    PANEL_WIDTH,
     GameWindow,
+    available_geometry_for_rect,
     capture_game,
     ensure_overlay_rules,
     find_game_window,
     image_is_black,
+    panel_origin,
     place_armory_windows,
     save_proof,
 )
@@ -157,9 +162,19 @@ def test_place_armory_windows_runs_kwin_script(monkeypatch):
         return ""
 
     monkeypatch.setattr("nightreign_armory.capture._run_kwin_script", fake_script)
-    place_armory_windows(GameWindow("uuid", "ELDEN RING NIGHTREIGN", 1600, 0, 1920, 1080))
+    monkeypatch.setattr(
+        "nightreign_armory.capture.available_geometry_for_rect",
+        lambda x, y, width, height: (x, y, width, height - 48),
+    )
+    game = GameWindow("uuid", "ELDEN RING NIGHTREIGN", 1600, 0, 1920, 1080)
+    place_armory_windows(game)
     assert seen["plugin"] == "nightreign-armory-place"
     assert seen["collect_output"] is False
+    panel_x, panel_y = panel_origin(game.x, game.y, game.width, game.height, (1600, 0, 1920, 1032))
+    assert panel_x == 1600 + 1920 - PANEL_WIDTH - PANEL_RIGHT_MARGIN
+    assert panel_y == 1032 - PANEL_HEIGHT - 32
+    assert f"x: {panel_x}" in seen["script"]
+    assert f"y: {panel_y}" in seen["script"]
     overlay_block, panel_block = seen["script"].split('caption === "Nightreign Armory Overlay"', 1)[1].split(
         'caption === "Nightreign Armory"', 1
     )
@@ -168,6 +183,37 @@ def test_place_armory_windows_runs_kwin_script(monkeypatch):
     assert "if (w.minimized)" in panel_block
     assert "continue;" in panel_block
     assert "workspace.raiseWindow(w)" in panel_block
+
+
+def test_panel_origin_aligns_with_the_available_work_area():
+    assert panel_origin(0, 0, 200, 100, (0, 0, 200, 100)) == (0, 0)
+    assert panel_origin(10, 20, 1920, 1080, (10, 20, 1920, 1032)) == (
+        10 + 1920 - PANEL_WIDTH - PANEL_RIGHT_MARGIN,
+        20 + 1032 - PANEL_HEIGHT - 32,
+    )
+    assert panel_origin(0, 0, 1920, 1080, (0, 36, 1920, 1044)) == (
+        1920 - PANEL_WIDTH - PANEL_RIGHT_MARGIN,
+        36 + 1044 - PANEL_HEIGHT - 32,
+    )
+
+
+def test_available_geometry_falls_back_without_a_qt_app(monkeypatch):
+    monkeypatch.setattr("PyQt6.QtGui.QGuiApplication.instance", lambda: None)
+    assert available_geometry_for_rect(10, 20, 1920, 1080) == (10, 20, 1920, 1080)
+
+
+def test_available_geometry_reads_the_qt_work_area():
+    import os
+
+    from PyQt6.QtWidgets import QApplication
+
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    app = QApplication.instance() or QApplication([])
+    assert app is not None
+    x, y, width, height = available_geometry_for_rect(0, 0, 1920, 1080)
+    assert width > 0
+    assert height > 0
+    assert panel_origin(0, 0, 1920, 1080)[1] == y + height - PANEL_HEIGHT - 32
 
 
 def test_place_armory_windows_does_not_read_journal(monkeypatch):

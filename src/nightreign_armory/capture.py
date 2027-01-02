@@ -16,6 +16,10 @@ from nightreign_armory.runtime import host_library_environment
 
 GAME_CLASS = "steam_app_2622380"
 GAME_CAPTION = "ELDEN RING NIGHTREIGN"
+PANEL_WIDTH = 360
+PANEL_HEIGHT = 270
+PANEL_RIGHT_MARGIN = 24
+PANEL_BOTTOM_MARGIN = 32
 
 
 @dataclass
@@ -26,6 +30,47 @@ class GameWindow:
     y: int
     width: int
     height: int
+
+
+def available_geometry_for_rect(
+    x: int, y: int, width: int, height: int
+) -> tuple[int, int, int, int]:
+    try:
+        from PyQt6.QtCore import QPoint
+        from PyQt6.QtGui import QGuiApplication
+    except ImportError:
+        return x, y, width, height
+    app = QGuiApplication.instance()
+    if app is None:
+        return x, y, width, height
+    screen = QGuiApplication.screenAt(QPoint(x + max(width // 2, 0), y + max(height // 2, 0)))
+    if screen is None:
+        screen = QGuiApplication.primaryScreen()
+    if screen is None:
+        return x, y, width, height
+    rect = screen.availableGeometry()
+    return rect.x(), rect.y(), rect.width(), rect.height()
+
+
+def panel_origin(
+    game_x: int,
+    game_y: int,
+    game_width: int,
+    game_height: int,
+    available: tuple[int, int, int, int] | None = None,
+) -> tuple[int, int]:
+    if available is None:
+        available = available_geometry_for_rect(game_x, game_y, game_width, game_height)
+    avail_x, avail_y, avail_w, avail_h = available
+    right = min(game_x + game_width, avail_x + avail_w)
+    bottom = min(game_y + game_height, avail_y + avail_h)
+    panel_x = max(avail_x, right - PANEL_WIDTH - PANEL_RIGHT_MARGIN)
+    panel_y = max(avail_y, bottom - PANEL_HEIGHT - PANEL_BOTTOM_MARGIN)
+    if panel_x + PANEL_WIDTH > avail_x + avail_w:
+        panel_x = max(avail_x, avail_x + avail_w - PANEL_WIDTH)
+    if panel_y + PANEL_HEIGHT > avail_y + avail_h:
+        panel_y = max(avail_y, avail_y + avail_h - PANEL_HEIGHT)
+    return panel_x, panel_y
 
 
 def _run_kwin_script(script: str, plugin: str, collect_output: bool = True) -> str:
@@ -178,8 +223,13 @@ def ensure_overlay_rules() -> None:
 
 
 def place_armory_windows(game: GameWindow) -> None:
-    panel_x = game.x + max(game.width - 370, 0)
-    panel_y = game.y + max(game.height - 270, 0)
+    panel_x, panel_y = panel_origin(
+        game.x,
+        game.y,
+        game.width,
+        game.height,
+        available_geometry_for_rect(game.x, game.y, game.width, game.height),
+    )
     script = f"""
 var windows = workspace.windowList();
 for (var i = 0; i < windows.length; i++) {{

@@ -46,3 +46,40 @@ def save_lang(lang: str) -> None:
     payload = _read()
     payload["lang"] = resolved
     _write(payload)
+
+
+def _fraction(value: object) -> float | None:
+    try:
+        number = float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return None
+    if 0.0 <= number <= 1.0:
+        return number
+    return None
+
+
+def load_overlay_position() -> tuple[float, float] | None:
+    payload = _read()
+    x = _fraction(payload.get("overlay_x"))
+    y = _fraction(payload.get("overlay_y"))
+    if x is None or y is None:
+        return None
+    return x, y
+
+
+def save_overlay_position(x: float, y: float) -> None:
+    resolved_x = _fraction(x)
+    resolved_y = _fraction(y)
+    if resolved_x is None or resolved_y is None:
+        return
+    payload = _read()
+    payload["overlay_x"] = resolved_x
+    payload["overlay_y"] = resolved_y
+    _write(payload)
+
+
+def clear_overlay_position() -> None:
+    payload = _read()
+    payload.pop("overlay_x", None)
+    payload.pop("overlay_y", None)
+    _write(payload)

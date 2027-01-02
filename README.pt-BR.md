@@ -68,6 +68,7 @@ O inglês é o padrão. O idioma pode ser trocado no painel do overlay. A escolh
 2. Abra o overlay pelo menu do Plasma ou pelo AppImage.
 3. Escolha o Nightfarer no painel. A escolha fica salva para a próxima abertura.
 4. Abra o inventário e selecione uma arma.
+5. Para mudar o cartão de lugar, clique em **Mover overlay**, arraste o cartão e depois em **Concluir movimento** ou aperte Escape. **Redefinir posição** volta ao lugar padrão. O lugar escolhido fica salvo em `~/.config/nightreign-armory.json`. Durante o movimento, só o cartão recebe o mouse, então o painel e as outras janelas continuam utilizáveis.
 
 O overlay grava regras de janela em `~/.config/kwinrulesrc` para ficar acima do jogo. O painel **Nightreign Armory** permanece na barra de tarefas e no Alt+Tab, então dá para minimizá-lo e restaurá-lo por ali. Fechar o painel encerra o overlay. A janela com o texto do inventário continua fora da barra e do alternador de janelas.
 
@@ -97,10 +98,12 @@ uv run nightreign-armory --capture-proof /tmp/nightreign-proof.png
 
 ## O que aparece
 
-- Nome lido da arma
+- Nome lido da arma, em destaque
 - Tipo
-- Scaling: For, Des, Int, Fé, Arc no português; STR, DEX, INT, FAI, ARC no inglês
-- Marca de combinação com o personagem
+- Marca de combinação com o personagem, em verde, amarelo ou vermelho
+- Scaling: For, Des, Int, Fé, Arc no português; STR, DEX, INT, FAI, ARC no inglês. Cada atributo fica verde quando a arma e o Nightfarer estão em B ou melhor, vermelho quando a arma escala em C ou melhor num atributo D ou E do Nightfarer, e branco nos outros casos
+
+O overlay desenha esse cartão logo acima do painel da arma no inventário, para o nome original do jogo continuar visível, com a fonte Noto Sans empacotada. Cada atributo de scaling fica espaçado. O cartão pode ser movido pelo painel de controle, e esse lugar volta na próxima abertura. O painel de controle usa o mesmo fundo escuro e o mesmo texto creme, e fica um pouco acima da barra de tarefas do Plasma.
 
 ## Desenvolvimento
 

@@ -19,6 +19,14 @@ STAT_LABELS = {
         "ARC": "Arc",
     },
 }
+HIGH_LETTERS = {"S", "A", "B"}
+LOW_LETTERS = {"D", "E"}
+WEAPON_ASKS = {"S", "A", "B", "C"}
+STAT_MATCH_COLORS = {
+    "good": "#7dce82",
+    "neutral": "#ffffff",
+    "bad": "#e07a6a",
+}
 TYPE_LABELS_PT = {
     "Dagger": "Adaga",
     "Straight Sword": "Espada Reta",
@@ -87,6 +95,41 @@ def format_scaling(armament: dict, lang: str | None = None) -> str:
     return "  ".join(f"{labels[stat]} {letters[stat]}" for stat in STAT_ORDER)
 
 
+def stat_match_tone(weapon_letter: str, character_letter: str | None) -> str:
+    if not character_letter or weapon_letter == "-":
+        return "neutral"
+    if weapon_letter in HIGH_LETTERS and character_letter in HIGH_LETTERS:
+        return "good"
+    if weapon_letter in WEAPON_ASKS and character_letter in LOW_LETTERS:
+        return "bad"
+    return "neutral"
+
+
+def scaling_stats(
+    character: dict | None,
+    armament: dict,
+    lang: str | None = None,
+) -> list[dict[str, str]]:
+    lang = lang or get_language()
+    letters = scaling_letters(armament)
+    labels = STAT_LABELS.get(lang, STAT_LABELS["en"])
+    stats: list[dict[str, str]] = []
+    for stat in STAT_ORDER:
+        weapon_letter = letters[stat]
+        character_letter = None if character is None else str(character.get(stat, "") or "")
+        tone = stat_match_tone(weapon_letter, character_letter)
+        stats.append(
+            {
+                "stat": stat,
+                "label": labels[stat],
+                "letter": weapon_letter,
+                "tone": tone,
+                "color": STAT_MATCH_COLORS[tone],
+            }
+        )
+    return stats
+
+
 def type_label(armament_type: str, lang: str | None = None) -> str:
     lang = lang or get_language()
     if lang == "pt":
@@ -120,5 +163,6 @@ def recommendation(character: dict, armament: dict, lang: str | None = None) -> 
         "preferred_type": preferred,
         "scaling": letters,
         "scaling_text": format_scaling(armament, lang=lang),
+        "scaling_stats": scaling_stats(character, armament, lang=lang),
         "type_label": type_label(str(armament.get("type", "")), lang=lang),
     }

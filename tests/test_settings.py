@@ -41,6 +41,45 @@ def test_invalid_config_json_is_ignored(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "CONFIG_PATH", config)
     assert settings.load_character_id() is None
     assert settings.load_lang() is None
+    assert settings.load_overlay_position() is None
+
+
+def test_save_overlay_position_preserves_other_settings(tmp_path, monkeypatch):
+    config = tmp_path / "nightreign-armory.json"
+    monkeypatch.setattr(settings, "CONFIG_PATH", config)
+    settings.save_lang("pt")
+    settings.save_character_id(4)
+    settings.save_overlay_position(0.36, 0.18)
+    payload = json.loads(config.read_text(encoding="utf-8"))
+    assert payload["lang"] == "pt"
+    assert payload["character_id"] == 4
+    assert payload["overlay_x"] == 0.36
+    assert payload["overlay_y"] == 0.18
+    assert settings.load_overlay_position() == (0.36, 0.18)
+
+
+def test_overlay_position_rejects_out_of_range_values(tmp_path, monkeypatch):
+    config = tmp_path / "nightreign-armory.json"
+    monkeypatch.setattr(settings, "CONFIG_PATH", config)
+    settings.save_overlay_position(0.2, 0.3)
+    settings.save_overlay_position(1.4, 0.3)
+    settings.save_overlay_position(0.2, -0.1)
+    assert settings.load_overlay_position() == (0.2, 0.3)
+    config.write_text('{"overlay_x": "nope", "overlay_y": 0.2}', encoding="utf-8")
+    assert settings.load_overlay_position() is None
+    config.write_text('{"overlay_x": 0.2, "overlay_y": 1.2}', encoding="utf-8")
+    assert settings.load_overlay_position() is None
+
+
+def test_clear_overlay_position_keeps_language(tmp_path, monkeypatch):
+    config = tmp_path / "nightreign-armory.json"
+    monkeypatch.setattr(settings, "CONFIG_PATH", config)
+    settings.save_lang("en")
+    settings.save_overlay_position(0.4, 0.1)
+    settings.clear_overlay_position()
+    payload = json.loads(config.read_text(encoding="utf-8"))
+    assert payload == {"lang": "en"}
+    assert settings.load_overlay_position() is None
 
 
 def test_normalize_lang_accepts_common_aliases():
