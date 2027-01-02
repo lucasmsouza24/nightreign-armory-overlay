@@ -101,7 +101,7 @@ uv run nightreign-armory --capture-proof /tmp/nightreign-proof.png
 - Weapon name read from the inventory, shown larger than the other lines
 - Weapon type
 - Match grade for the selected Nightfarer, colored green, yellow, or red
-- Scaling: STR, DEX, INT, FAI, ARC. Each attribute is green when both the weapon and the Nightfarer are B or better, red when the weapon scales at C or better on a Nightfarer D or E, and white otherwise
+- Scaling: STR, DEX, INT, FAI, ARC. Each attribute is green with a `+` when both the weapon and the Nightfarer are B or better, red with a `-` when the weapon scales at C or better on a Nightfarer D or E, and white otherwise. A `·` means the weapon does not scale on that attribute. The `+`, `-`, and `·` marks stay visible without relying on color.
 
 The overlay draws that card just above the inventory weapon panel so the game's own weapon name stays visible, using the bundled Noto Sans font. Each scaling attribute is spaced apart. The card can be moved from the control panel, and that place is reused on the next launch. The control panel uses the same dark background and cream text, and sits a short gap above the Plasma taskbar.
 

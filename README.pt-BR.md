@@ -101,7 +101,7 @@ uv run nightreign-armory --capture-proof /tmp/nightreign-proof.png
 - Nome lido da arma, em destaque
 - Tipo
 - Marca de combinação com o personagem, em verde, amarelo ou vermelho
-- Scaling: For, Des, Int, Fé, Arc no português; STR, DEX, INT, FAI, ARC no inglês. Cada atributo fica verde quando a arma e o Nightfarer estão em B ou melhor, vermelho quando a arma escala em C ou melhor num atributo D ou E do Nightfarer, e branco nos outros casos
+- Scaling: For, Des, Int, Fé, Arc no português; STR, DEX, INT, FAI, ARC no inglês. Cada atributo fica verde com um `+` quando a arma e o Nightfarer estão em B ou melhor, vermelho com um `-` quando a arma escala em C ou melhor num atributo D ou E do Nightfarer, e branco nos outros casos. Um `·` indica que a arma não escala naquele atributo. Os sinais `+`, `-` e `·` continuam visíveis sem depender da cor.
 
 O overlay desenha esse cartão logo acima do painel da arma no inventário, para o nome original do jogo continuar visível, com a fonte Noto Sans empacotada. Cada atributo de scaling fica espaçado. O cartão pode ser movido pelo painel de controle, e esse lugar volta na próxima abertura. O painel de controle usa o mesmo fundo escuro e o mesmo texto creme, e fica um pouco acima da barra de tarefas do Plasma.
 

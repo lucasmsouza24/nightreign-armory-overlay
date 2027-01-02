@@ -12,6 +12,7 @@ from nightreign_armory.recommend import (
     scaling_letter,
     scaling_letters,
     scaling_stats,
+    stat_display,
     stat_match_tone,
 )
 
@@ -47,11 +48,15 @@ def test_fixture_greatsword_matches_wylder():
     int_stat = next(item for item in rec["scaling_stats"] if item["stat"] == "INT")
     assert str_stat["label"] == "STR"
     assert str_stat["tone"] == "good"
+    assert str_stat["display"] == "B+"
     assert str_stat["color"] == "#7dce82"
     assert dex_stat["tone"] == "neutral"
+    assert dex_stat["display"] == "C"
     assert int_stat["letter"] == "-"
+    assert int_stat["display"] == "·"
     assert int_stat["tone"] == "neutral"
     assert int_stat["color"] == "#ffffff"
+    assert rec["scaling_text"] == "STR B+  DEX C  INT ·  FAI ·  ARC ·"
 
 
 def test_portuguese_recommendation_labels():
@@ -63,6 +68,7 @@ def test_portuguese_recommendation_labels():
     assert rec["scaling_text"].startswith("For ")
     labels = [item["label"] for item in rec["scaling_stats"]]
     assert labels == ["For", "Des", "Int", "Fé", "Arc"]
+    assert rec["scaling_text"] == "For B+  Des C  Int ·  Fé ·  Arc ·"
 
 
 def test_scaling_letter_cuts_and_empty_values():
@@ -89,11 +95,21 @@ def test_stat_match_tone_compares_weapon_and_character_letters():
     assert stat_match_tone("A", "?") == "neutral"
 
 
+def test_stat_display_marks_match_and_missing_scaling():
+    assert stat_display("B", "good") == "B+"
+    assert stat_display("C", "neutral") == "C"
+    assert stat_display("E", "bad") == "E-"
+    assert stat_display("-", "neutral") == "·"
+    assert stat_display("-", "bad") == "·"
+    assert stat_display("A", "unknown") == "A"
+
+
 def test_scaling_stats_stay_white_without_a_nightfarer():
     weapon = next(item for item in load_fixture("armaments.json") if item["name"] == "Test Greatsword")
     stats = scaling_stats(None, weapon, lang="en")
     assert [item["label"] for item in stats] == ["STR", "DEX", "INT", "FAI", "ARC"]
     assert all(item["tone"] == "neutral" and item["color"] == "#ffffff" for item in stats)
+    assert [item["display"] for item in stats] == ["B", "C", "·", "·", "·"]
 
 
 def test_scaling_stats_mark_a_weak_character_stat_in_red():
@@ -111,14 +127,17 @@ def test_scaling_stats_mark_a_weak_character_stat_in_red():
     stats = {item["stat"]: item for item in scaling_stats(wylder, weapon, lang="pt")}
     assert stats["INT"]["label"] == "Int"
     assert stats["INT"]["letter"] == "S"
+    assert stats["INT"]["display"] == "S-"
     assert stats["INT"]["tone"] == "bad"
     assert stats["INT"]["color"] == "#e07a6a"
     assert stats["STR"]["letter"] == "-"
+    assert stats["STR"]["display"] == "·"
     assert stats["STR"]["tone"] == "neutral"
     medium = dict(wylder)
     medium["INT"] = "C"
     medium_stats = {item["stat"]: item for item in scaling_stats(medium, weapon, lang="en")}
     assert medium_stats["INT"]["tone"] == "neutral"
+    assert medium_stats["INT"]["display"] == "S"
 
 
 def test_poor_match_when_weapon_misses_main_stats():

@@ -120,11 +120,11 @@ class OverlayCanvas(QWidget):
         scaling_html = (
             "<table cellspacing='0' cellpadding='0'><tr>"
             + "".join(
-                "<td style='color: {color}; padding-right: {gap}px;'>{label} {letter}</td>".format(
+                "<td style='color: {color}; padding-right: {gap}px;'>{label} {display}</td>".format(
                     color=html.escape(item.get("color", "#ffffff")),
                     gap=STAT_GAP_PX,
                     label=html.escape(item.get("label", "")),
-                    letter=html.escape(item.get("letter", "")),
+                    display=html.escape(item.get("display", item.get("letter", ""))),
                 )
                 for item in scaling
             )

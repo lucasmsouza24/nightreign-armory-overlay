@@ -20,7 +20,10 @@ ARMAMENTS = [
 
 
 def sample_stats(*pairs: tuple[str, str], color: str = "#ffffff") -> list[dict[str, str]]:
-    return [{"label": label, "letter": letter, "color": color} for label, letter in pairs]
+    return [
+        {"label": label, "letter": letter, "display": letter, "color": color}
+        for label, letter in pairs
+    ]
 
 
 class FakeSignal:
@@ -59,7 +62,9 @@ class FakeCanvas:
             "grade_label": grade_label,
             "scaling": scaling,
         }
-        scaling_text = "  ".join(f"{item['label']} {item['letter']}" for item in scaling)
+        scaling_text = "  ".join(
+            f"{item['label']} {item.get('display', item['letter'])}" for item in scaling
+        )
         self.text = f"{name}\n{type_line}\n{scaling_text}\n{grade_label}"
 
     def place_on_game(self, *_args) -> None:
@@ -275,6 +280,7 @@ def test_loop_uses_loaded_catalog_without_ensuring_again(monkeypatch, tmp_path):
     assert app.latest_card["name"] == "Test Greatsword"
     str_stat = next(item for item in app.latest_card["scaling"] if item["label"] == "STR")
     assert str_stat["tone"] == "good"
+    assert str_stat["display"] == "B+"
     assert str_stat["color"] == "#7dce82"
     assert app.latest_status.startswith("Wylder:")
 
@@ -455,10 +461,10 @@ def test_overlay_canvas_card_uses_grade_color_and_escapes_name():
         "Greatsword",
         "mystery",
         "Unknown",
-        [{"label": "STR & DEX", "letter": "-", "color": "#ffffff"}],
+        [{"label": "STR & DEX", "letter": "-", "display": "·", "color": "#ffffff"}],
     )
     assert "#f4e7c5" in canvas.label.text()
-    assert "STR &amp; DEX -" in canvas.label.text()
+    assert "STR &amp; DEX ·" in canvas.label.text()
     assert "#ffffff" in canvas.label.text()
     assert "padding-right: 18px" in canvas.label.text()
     canvas.set_card(
@@ -466,12 +472,21 @@ def test_overlay_canvas_card_uses_grade_color_and_escapes_name():
         "Espada Colossal",
         "poor",
         "Combina pouco",
-        sample_stats(("For", "A"), ("Des", "C"), ("Int", "-"), ("Fé", "-"), ("Arc", "-")),
+        [
+            {"label": "For", "letter": "A", "display": "A+", "color": "#7dce82"},
+            {"label": "Des", "letter": "C", "display": "C", "color": "#ffffff"},
+            {"label": "Int", "letter": "-", "display": "·", "color": "#ffffff"},
+            {"label": "Fé", "letter": "E", "display": "E-", "color": "#e07a6a"},
+            {"label": "Arc", "letter": "-", "display": "·", "color": "#ffffff"},
+        ],
     )
     html = canvas.label.text()
     assert html.count("padding-right: 18px") == 5
-    assert "For A" in html
+    assert "For A+" in html
     assert "Des C" in html
+    assert "Int ·" in html
+    assert "Fé E-" in html
+    assert "Arc ·" in html
     canvas.set_text("")
     assert canvas.label.isHidden()
 
