@@ -68,6 +68,7 @@ English is the default. The language can be changed in the overlay panel. The ch
 2. Open the overlay from the Plasma menu or the AppImage.
 3. Choose the Nightfarer in the panel. The choice is saved for the next launch.
 4. Open the inventory and select a weapon.
+5. To move the card, click **Move overlay**, drag the card, then click **Done moving** or press Escape. **Reset position** restores the default place. The chosen place is saved in `~/.config/nightreign-armory.json`. During the move, only the card receives the mouse, so the panel and other windows stay usable.
 
 The overlay writes window rules to `~/.config/kwinrulesrc` so it stays above the game. The **Nightreign Armory** panel stays in the taskbar and Alt+Tab, so you can minimize it and restore it from there. Closing the panel quits the overlay. The inventory text window stays out of the taskbar and the window switcher.
 
@@ -97,10 +98,12 @@ uv run nightreign-armory --capture-proof /tmp/nightreign-proof.png
 
 ## What it shows
 
-- Weapon name read from the inventory
+- Weapon name read from the inventory, shown larger than the other lines
 - Weapon type
-- Scaling: STR, DEX, INT, FAI, ARC
-- Match grade for the selected Nightfarer
+- Match grade for the selected Nightfarer, colored green, yellow, or red
+- Scaling: STR, DEX, INT, FAI, ARC. Each attribute is green with a `+` when both the weapon and the Nightfarer are B or better, red with a `-` when the weapon scales at C or better on a Nightfarer D or E, and white otherwise. A `·` means the weapon does not scale on that attribute. The `+`, `-`, and `·` marks stay visible without relying on color.
+
+The overlay draws that card just above the inventory weapon panel so the game's own weapon name stays visible, using the bundled Noto Sans font. Each scaling attribute is spaced apart. The card can be moved from the control panel, and that place is reused on the next launch. The control panel uses the same dark background and cream text, and sits a short gap above the Plasma taskbar.
 
 ## Development
 

@@ -129,6 +129,7 @@ On first launch, or when that cache is empty, the app downloads Tesseract traine
 ## Layout
 
 - `src/nightreign_armory/`: application code
+- `src/nightreign_armory/fonts/`: bundled Noto Sans files used by the overlay
 - `tests/`: unit tests and JSON fixtures
 - `packaging/`: Arch package, AppImage, and the Oodle helper build
 - `.github/workflows/appimage.yml`: CI build of the portable AppImage

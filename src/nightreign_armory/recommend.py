@@ -19,6 +19,20 @@ STAT_LABELS = {
         "ARC": "Arc",
     },
 }
+HIGH_LETTERS = {"S", "A", "B"}
+LOW_LETTERS = {"D", "E"}
+WEAPON_ASKS = {"S", "A", "B", "C"}
+STAT_MATCH_COLORS = {
+    "good": "#7dce82",
+    "neutral": "#ffffff",
+    "bad": "#e07a6a",
+}
+STAT_MATCH_MARKS = {
+    "good": "+",
+    "neutral": "",
+    "bad": "-",
+}
+NO_SCALING_MARK = "·"
 TYPE_LABELS_PT = {
     "Dagger": "Adaga",
     "Straight Sword": "Espada Reta",
@@ -80,11 +94,50 @@ def scaling_letters(armament: dict) -> dict[str, str]:
     return {stat: scaling_letter(stat, int(armament.get(stat, 0))) for stat in STAT_ORDER}
 
 
-def format_scaling(armament: dict, lang: str | None = None) -> str:
+def format_stat_line(stats: list[dict[str, str]]) -> str:
+    return "  ".join(f"{item['label']} {item['display']}" for item in stats)
+
+
+def stat_display(letter: str, tone: str) -> str:
+    if letter == "-":
+        return NO_SCALING_MARK
+    return f"{letter}{STAT_MATCH_MARKS.get(tone, '')}"
+
+
+def stat_match_tone(weapon_letter: str, character_letter: str | None) -> str:
+    if not character_letter or weapon_letter == "-":
+        return "neutral"
+    if weapon_letter in HIGH_LETTERS and character_letter in HIGH_LETTERS:
+        return "good"
+    if weapon_letter in WEAPON_ASKS and character_letter in LOW_LETTERS:
+        return "bad"
+    return "neutral"
+
+
+def scaling_stats(
+    character: dict | None,
+    armament: dict,
+    lang: str | None = None,
+) -> list[dict[str, str]]:
     lang = lang or get_language()
     letters = scaling_letters(armament)
     labels = STAT_LABELS.get(lang, STAT_LABELS["en"])
-    return "  ".join(f"{labels[stat]} {letters[stat]}" for stat in STAT_ORDER)
+    stats: list[dict[str, str]] = []
+    for stat in STAT_ORDER:
+        weapon_letter = letters[stat]
+        character_letter = None if character is None else str(character.get(stat, "") or "")
+        tone = stat_match_tone(weapon_letter, character_letter)
+        stats.append(
+            {
+                "stat": stat,
+                "label": labels[stat],
+                "letter": weapon_letter,
+                "display": stat_display(weapon_letter, tone),
+                "tone": tone,
+                "color": STAT_MATCH_COLORS[tone],
+            }
+        )
+    return stats
 
 
 def type_label(armament_type: str, lang: str | None = None) -> str:
@@ -113,12 +166,14 @@ def recommendation(character: dict, armament: dict, lang: str | None = None) -> 
     else:
         grade = "poor"
         grade_label = t("grade_poor", lang=lang)
+    stats = scaling_stats(character, armament, lang=lang)
     return {
         "score": final_score,
         "grade": grade,
         "grade_label": grade_label,
         "preferred_type": preferred,
         "scaling": letters,
-        "scaling_text": format_scaling(armament, lang=lang),
+        "scaling_text": format_stat_line(stats),
+        "scaling_stats": stats,
         "type_label": type_label(str(armament.get("type", "")), lang=lang),
     }

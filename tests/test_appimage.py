@@ -40,6 +40,14 @@ def test_build_script_uses_pinned_standalone_python_and_lockfile():
     assert 'if [[ -d "$candidate" ]]; then' not in BUILD
 
 
+def test_package_data_includes_bundled_overlay_fonts():
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert "fonts/*.ttf" in pyproject
+    assert "fonts/OFL.txt" in pyproject
+    assert (ROOT / "src/nightreign_armory/fonts/NotoSans-Regular.ttf").is_file()
+    assert (ROOT / "src/nightreign_armory/fonts/NotoSans-Bold.ttf").is_file()
+
+
 def test_build_script_rejects_checksum_mismatch_before_packaging():
     assert "sha256sum --check --status" in BUILD
     assert "download_verified" in BUILD
@@ -58,6 +66,8 @@ def test_apprun_sets_relocatable_python_and_qt_plugin_paths():
 def test_smoke_script_checks_imports_and_wayland_plugin():
     assert "from PyQt6.QtWidgets import QApplication" in SMOKE
     assert "from gi.repository import Gio, GLib" in SMOKE
+    assert "load_overlay_fonts" in SMOKE
+    assert "Noto Sans" in SMOKE
     assert "Gio.UnixFDList" in SMOKE
     assert "GModule-2.0.typelib" in SMOKE
     assert "GioUnix-2.0.typelib" in SMOKE

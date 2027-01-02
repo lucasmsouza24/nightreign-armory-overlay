@@ -51,6 +51,10 @@ def test_runtime_error_strings_exist_in_both_languages():
         "wine_required",
         "oodle_dll_missing",
         "helper_missing",
+        "move_overlay",
+        "done_moving",
+        "reset_position",
+        "overlay_placeholder",
     )
     for key in keys:
         english = t(key, lang="en", name="file", detail="x")

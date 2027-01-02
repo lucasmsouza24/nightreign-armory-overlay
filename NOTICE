@@ -1,6 +1,10 @@
 Nightreign Armory Overlay
 Copyright (c) 2026 Lucas Mesquita de Souza
 
+This product includes Noto Sans font files from the Noto project.
+Those files are licensed under the SIL Open Font License 1.1.
+The license text is in `src/nightreign_armory/fonts/OFL.txt`.
+
 This product includes data from the Tesseract OCR project.
 The English and Portuguese trained data (eng.traineddata and por.traineddata)
 are downloaded at runtime from

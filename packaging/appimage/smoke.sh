@@ -110,12 +110,16 @@ fi
 "$APPDIR/usr/bin/python3" - <<'PY'
 from PyQt6.QtWidgets import QApplication
 from gi.repository import Gio, GLib
+from nightreign_armory.fonts import FONT_FILES, font_dir, load_overlay_fonts
 import nightreign_armory
 
 app = QApplication.instance() or QApplication([])
 assert Gio is not None and GLib is not None
 assert Gio.UnixFDList is not None
 assert nightreign_armory is not None
+for name in FONT_FILES:
+    assert (font_dir() / name).is_file()
+assert load_overlay_fonts() == "Noto Sans"
 print("smoke imports ok")
 PY
 
